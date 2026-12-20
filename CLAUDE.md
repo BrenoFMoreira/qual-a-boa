@@ -35,7 +35,7 @@
 
 ## Regras de negócio aprovadas
 - O post expira em 2 horas.
-- O check-in só vale num raio de 100 m. A localização é lida só no momento do post e as coordenadas nunca são salvas.
+- O check-in só vale num raio de 100 m. A localização é lida só durante a postagem (a busca começa ao abrir a tela de postar, desde 2026-12-20) e as coordenadas nunca são salvas.
 - Máximo de 2 posts por local a cada 2 horas, por usuário.
 - Streak semanal.
 - O usuário escolhe o título exibido entre os desbloqueados, e existem títulos secretos (easter eggs).

@@ -1,17 +1,20 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { VIBE_LABELS } from "@/constants/labels";
 import { COMMENT_MAX_LENGTH, POST_DURATION_HOURS } from "@/constants/rules";
 import { colors } from "@/constants/theme";
-import { getCurrentCoordinates } from "@/services/location";
+import { getCurrentCoordinates, type LocationResult } from "@/services/location";
 import { createPost } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
 import type { VibeLevel } from "@/types/models";
 
 const VIBES: VibeLevel[] = [1, 2, 3];
+
+/** Localização buscada ao abrir a tela vale por até 2 minutos. */
+const PREFETCH_MAX_AGE_MS = 2 * 60_000;
 
 // Tela "Tá rolando?": escolhe o nível de animação + comentário opcional.
 // Quem valida as regras de verdade é o servidor (create_post).
@@ -26,6 +29,23 @@ export default function CreatePostScreen() {
   const [step, setStep] = useState<"idle" | "locating" | "posting">("idle");
   const [permissionDenied, setPermissionDenied] = useState(false);
 
+  // Começa a buscar a localização ao abrir a tela, enquanto a pessoa escolhe
+  // o clima e escreve: no "Postar" ela normalmente já está pronta.
+  const prefetch = useRef<{ promise: Promise<LocationResult>; startedAt: number } | null>(null);
+  useEffect(() => {
+    prefetch.current = { promise: getCurrentCoordinates(), startedAt: Date.now() };
+  }, []);
+
+  async function getLocationForPost(): Promise<LocationResult> {
+    const pending = prefetch.current;
+    prefetch.current = null; // usa uma vez só
+    if (pending && Date.now() - pending.startedAt <= PREFETCH_MAX_AGE_MS) {
+      const result = await pending.promise;
+      if (result.ok) return result;
+    }
+    return getCurrentCoordinates(); // velha ou falhou → lê de novo agora
+  }
+
   useEffect(() => {
     fetchVenueById(venueId)
       .then((venue) => setVenueName(venue?.name ?? null))
@@ -38,9 +58,9 @@ export default function CreatePostScreen() {
     setPermissionDenied(false);
     setIsSubmitting(true);
     try {
-      // 1) Localização agora (só agora). 2) O servidor confere os 100 m.
+      // 1) Localização desta postagem. 2) O servidor confere os 100 m.
       setStep("locating");
-      const location = await getCurrentCoordinates();
+      const location = await getLocationForPost();
       if (!location.ok) {
         if (location.reason === "denied") {
           setPermissionDenied(true);
