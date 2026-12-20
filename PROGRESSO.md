@@ -7,9 +7,8 @@
 
 ## Status atual
 
-- **Fase:** Etapa 2 em andamento. 2a (navegação) concluída e enviada ao GitHub (`e2dfd84`, commit feito pelo usuário). 2b **iniciada**: ferramentas de teste instaladas, **ainda sem commit e sem arquivos de código**.
-- **Ao retomar:** 1) commit das dependências de teste (`chore(mobile): instala Jest e React Native Testing Library`) feito pelo usuário; 2) continuar a 2b: config do Jest no `package.json` (`"test": "jest"` + preset `jest-expo` + `moduleNameMapper` para `@/`), tipos (`src/types/models.ts`), constantes (`rules.ts`, `labels.ts`), lógica pura (`src/lib/posts.ts`, `ranking.ts`, `format.ts`), mocks (`src/data/`), services (`src/services/`) e testes em `mobile/__tests__/`. O plano completo, com o conteúdo de todos os arquivos, está em `docs/plano-etapa-2.md`.
-- **Sub-etapas da Etapa 2:** 2a navegação ✅ · 2b tipos, mocks, lógica pura, services e Jest 🔄 (dependências instaladas) · 2c feed com FlatList e VenueCard ⏳ · 2d tela do local e perfil ⏳
+- **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
+- **Fase:** Etapa 2 ✅ concluída (2026-12-20). Próxima: Etapa 3 (Supabase).
 - **Pasta do projeto:** `Documentos\Qual a Boa`
 - **Repositório:** https://github.com/BrenoFMoreira/qual-a-boa (público, branch `main`)
 - **Ambiente do usuário:** Windows 11 (usa o Prompt de Comando/cmd); Node.js v24.21.0; Git 2.56.0; VS Code; iPhone com Expo Go (SDK 57) e login na conta Expo; terminal do VS Code (PowerShell)
@@ -66,7 +65,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 |---|---|---|---|---|
 | 0 | Preparação do ambiente (Node, Git, VS Code, Expo Go, conta GitHub, repositório) | terminal, Git, dependências | — | ✅ Concluída (2026-10-02) |
 | 1 | Criar o app Expo e rodar no celular; estrutura de pastas | projeto JS/TS, arquivos, componentes | Plan, revisão | ✅ Concluída (2026-10-18) |
-| 2 | Navegação e telas com dados falsos (Feed, Local, Perfil) | componentes, props, estado, listas | Plan, testes, revisão | 🔄 Em andamento (2a feita, 2b iniciada) |
+| 2 | Navegação e telas com dados falsos (Feed, Local, Perfil) | componentes, props, estado, listas | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 3 | Banco de dados: projeto Supabase, tabela de locais, seed | banco relacional, tabelas, SQL, migrações, RLS | Plan, segurança, revisão | ⏳ Pendente |
 | 4 | Conectar o app ao banco: listar locais reais | API, HTTP, requisição, async/await, variáveis de ambiente | Plan, testes, revisão | ⏳ Pendente |
 | 5 | Cadastro, login e perfil | autenticação, sessão, tokens, RLS por usuário | Plan, segurança, testes, revisão | ⏳ Pendente |
@@ -85,12 +84,16 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - **Etapa 0 — Preparação do ambiente (2026-10-02):** ferramentas verificadas; Git configurado (nome e e-mail); repositório criado com `git init -b main`; arquivos `.gitignore`, `README.md`, `CLAUDE.md` e `PROGRESSO.md` criados; primeiro commit (`cf4f704`) enviado ao GitHub.
 - **Etapa 1 — App Expo rodando no iPhone (2026-10-18):** projeto criado em `mobile/` com `create-expo-app` (template `default@sdk-57`, sem git aninhado, `--no-agents-md`); exemplo removido com `reset-project`; `app.json` com nome "Qual a Boa", slug `qual-a-boa` e scheme `qualaboa`; tela inicial (`src/app/index.tsx`) e layout com `Stack` sem cabeçalho (`src/app/_layout.tsx`).
 
+- **Etapa 2 — Telas com dados falsos (2026-12-20):** navegação com abas (Agora/Perfil) e tela do local; tipos, constantes, lógica pura (`posts`, `ranking`, `format`), mocks de BH, services com atraso simulado; feed ranqueado (FlatList + VenueCard + VibeIndicator), tela do local com posts ativos, perfil com pontos/nível/streak e títulos (secretos aparecem como "???").
+
 ### Funcionalidades implementadas
 - Tela de boas-vindas "Qual a Boa 🍻" (fundo roxo, título e subtítulo), rodando no iPhone via Expo Go.
 
 ### Testes realizados e resultados
 - Etapa 0: `node --version` → v24.21.0 ✅; `git --version` → 2.56.0 ✅; `git push -u origin main` concluído e repositório conferido no navegador (4 arquivos e README renderizado) ✅.
 - Etapa 1: app aberto no iPhone pelo Expo Go ✅; Fast Refresh testado com edição feita pelo usuário ✅; `npx tsc --noEmit` sem erros ✅; `npx expo-doctor@latest` 21/21 checks ✅; `/code-review` (nível low) sem apontamentos ✅. Testes automatizados (Jest) ficaram para a Etapa 2, de propósito.
+
+- Etapa 2: `npm test` 4 suítes / 28 testes ✅; `npx tsc --noEmit` sem erros ✅ (foi preciso `"types": ["jest", "node"]` no tsconfig e regenerar `.expo/types` com `expo start`); versão web conferida no navegador: feed, local e perfil sem erros no console ✅. **Falta testar no iPhone.**
 
 ### Conceitos já aprendidos
 - **Etapa 0:** terminal e comandos (`cd`, aspas em caminhos com espaço); Git (repositório, `git init`, `git status`, `git add`, `git commit`, Conventional Commits); `.gitignore` e por que segredos não vão para o Git; GitHub (remote, `origin`, `git remote add/set-url/-v`, `git push -u`, diferença entre push e pull); ler mensagens de erro; diferença entre warning e error (avisos LF/CRLF são inofensivos).
