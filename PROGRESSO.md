@@ -8,7 +8,7 @@
 ## Status atual
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
-- **Fase:** Etapa 11 em andamento (2026-12-20). Feito: ícone, tela de abertura, limpeza do modelo e README. Confirmação de e-mail: **desligada** no painel pelo usuário (2026-12-20); falta só ele confirmar no iPhone que uma conta nova entra direto. Falta: **prints/GIF do iPhone** para o README (o usuário manda). ⚠️ Títulos secretos: 2 vagas reservadas (`secreto-1`, `secreto-2`, regra `reserved`) aguardando a lista do usuário. ⚠️ O usuário vai mudar depois conquistas e quantidades: tudo está em tabelas (`titles`, `levels`, `game_settings`).
+- **Fase:** ✅ Etapa 11 concluída (2026-12-20): **todas as etapas do plano estão prontas.** Próximos passos possíveis: títulos secretos (aguarda a lista do usuário), ajustes de conquistas/números que o usuário vai definir, e a lista 📌 "antes de publicar" (desligar `is_tester`, tirar o Instagram de teste).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
@@ -78,7 +78,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 | 8 | Gamificação I: pontos e níveis | regras de negócio no servidor, triggers | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 9 | Gamificação II: streak, títulos e tela de perfil | lógica com datas, desbloqueios | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 10 | Mapa com os locais e quais estão "rolando" | bibliotecas nativas, coordenadas, marcadores | Plan, revisão | ✅ Concluída (2026-12-20) |
-| 11 | Polimento para portfólio: loading/erros, visual, README com prints e GIF + **página/deep link de confirmação de e-mail** (ver pendência) | UX, documentação | revisão | ⏳ Pendente |
+| 11 | Polimento para portfólio: loading/erros, visual, README com prints e GIF + **página/deep link de confirmação de e-mail** (ver pendência) | UX, documentação | revisão | ✅ Concluída (2026-12-20) |
 
 ---
 
@@ -106,6 +106,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - **Extra — localização mais rápida (2026-12-20):** a tela de postar começa a buscar a localização ao abrir (enquanto a pessoa escolhe o clima) e, no "Postar", usa esse resultado se tiver até 2 min; se falhou ou ficou velho, lê de novo. Além disso, se o iPhone já tem uma posição de até 30 s com precisão de 50 m ou melhor, ela é usada na hora. Continua sem salvar nada e sem segundo plano. Testes: 112 ✅; export iOS ✅. Falta sentir a diferença no iPhone.
 - **Instagram de teste:** o Lua Roxa Club está com o @ pessoal do usuário (só no banco, não em migração). 📌 Apagar antes de publicar: `update public.venues set instagram = null where name = 'Lua Roxa Club';`
 - **Etapa 11 — parte 1 (2026-12-20):** ícone próprio (pino de mapa lilás com chama, fundo roxo; gerado por script Python/PIL — `icon.png`, ícone adaptativo do Android, monocromático, splash e favicon); `app.json` com tema escuro, splash roxo `#1a1033` e ícone do iOS usando `icon.png` (saiu o `expo.icon` do modelo); imagens do modelo Expo apagadas (nenhuma tela usava); README reescrito para portfólio (funcionalidades, decisões de arquitetura, como rodar). `tsc` ✅, 112 testes ✅, `expo-doctor` 20/20 ✅, export web e iOS ✅. Obs.: o Expo Go mostra o ícone do Expo Go, não o do app; o ícone próprio aparece num build (EAS) e no README.
+- **Etapa 11 — parte 2 (2026-12-20):** GIF de demonstração (`docs/media/demo.gif`, 260 px, 8 fps, ~4,8 MB) e 5 prints (feed, mapa, local, postar, perfil) no README, tirados do vídeo de tela que o usuário gravou no iPhone. Ficaram **de fora** de propósito (repositório público): a rota no Apple Maps (mostrava a localização real do usuário), o perfil pessoal do Instagram e as telas do Lua Roxa Club com o @ de teste. O vídeo original não foi para o Git.
 - Limpezas de segurança junto: `is_secret_title` saiu da API (esquema `private`); tabela `venues` só leitura também nas permissões.
 
 ### Funcionalidades implementadas

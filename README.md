@@ -12,6 +12,16 @@
 
 O **Qual a Boa** responde à pergunta "qual a boa de hoje?". Quem está num bar ou balada avisa no app que o lugar "tá rolando", e quem está em casa vê, em tempo real, onde está bom naquele momento.
 
+## Telas
+
+<p align="center">
+  <img src="docs/media/demo.gif" alt="Demonstração do app: feed, postagem, mapa, local e perfil" width="260" />
+</p>
+
+| Agora | Mapa | Local | Postar | Perfil |
+|---|---|---|---|---|
+| <img src="docs/media/feed.png" width="160" alt="Feed com ranking dos locais" /> | <img src="docs/media/mapa.png" width="160" alt="Mapa com marcadores coloridos" /> | <img src="docs/media/local.png" width="160" alt="Página do local com horário" /> | <img src="docs/media/postar.png" width="160" alt="Tela de postar" /> | <img src="docs/media/perfil.png" width="160" alt="Perfil com nível e títulos" /> |
+
 ## Funcionalidades
 
 - **Feed "Agora"**: ranking dos locais pelo movimento das últimas 2 horas (quantidade de posts e média do clima: de boa, animado, bombando).
