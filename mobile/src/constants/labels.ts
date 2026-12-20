@@ -4,6 +4,8 @@ export const CATEGORY_LABELS: Record<VenueCategory, string> = {
   bar: "Bar",
   balada: "Balada",
   boteco: "Boteco",
+  pub: "Pub / cervejaria",
+  show: "Casa de shows",
 };
 
 export const VIBE_LABELS: Record<VibeLevel, string> = {

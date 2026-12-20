@@ -40,3 +40,5 @@
 - Streak semanal.
 - O usuário escolhe o título exibido entre os desbloqueados, e existem títulos secretos (easter eggs).
 - Os locais de exemplo são de Belo Horizonte.
+- Categorias de local: bar, balada, boteco, pub/cervejaria e casa de shows (pub e show acrescentadas em 2026-12-20).
+- Título "Rainha baladeira": check-in em **5 lugares diferentes de qualquer categoria** (decidido em 2026-12-20; antes era "5 baladas"). Os posts já feitos contam.

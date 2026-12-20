@@ -1,7 +1,7 @@
 // "Formatos" dos dados do app. Na Etapa 3 viram tabelas no banco;
 // os nomes aqui ficam em camelCase (padrão JS) e o service converte.
 
-export type VenueCategory = "bar" | "balada" | "boteco";
+export type VenueCategory = "bar" | "balada" | "boteco" | "pub" | "show";
 
 export type Venue = {
   id: string;
