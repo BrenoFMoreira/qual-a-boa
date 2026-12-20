@@ -1,6 +1,6 @@
 import { MOCK_TITLES } from "@/data/mock-profile";
 import { supabase } from "@/lib/supabase";
-import type { Profile, Title } from "@/types/models";
+import type { LevelInfo, Profile, Title } from "@/types/models";
 
 /** Linha da tabela profiles (snake_case). */
 type ProfileRow = {
@@ -42,4 +42,15 @@ export async function fetchMyProfile(): Promise<Profile> {
 /** Catálogo de títulos: ainda local (vai para o banco na Etapa 9). */
 export async function fetchTitles(): Promise<Title[]> {
   return MOCK_TITLES;
+}
+
+/** Escada de níveis (configurável no banco). */
+export async function fetchLevels(): Promise<LevelInfo[]> {
+  const { data, error } = await supabase.from("levels").select("level, min_points, name").order("level");
+  if (error) throw new Error(`Erro ao carregar níveis: ${error.message}`);
+  return (data as { level: number; min_points: number; name: string }[]).map((row) => ({
+    level: row.level,
+    minPoints: row.min_points,
+    name: row.name,
+  }));
 }

@@ -1,16 +1,19 @@
-import { useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/EmptyState";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { colors } from "@/constants/theme";
 import { signOut } from "@/services/auth";
-import { fetchMyProfile, fetchTitles } from "@/services/profile";
-import type { Profile, Title } from "@/types/models";
+import { getLevelProgress } from "@/lib/levels";
+import { fetchLevels, fetchMyProfile, fetchTitles } from "@/services/profile";
+import type { LevelInfo, Profile, Title } from "@/types/models";
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [titles, setTitles] = useState<Title[]>([]);
+  const [levels, setLevels] = useState<LevelInfo[]>([]);
   // Título escolhido: só na memória por enquanto (salvar no banco = Etapa 9).
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
@@ -18,8 +21,13 @@ export default function ProfileScreen() {
 
   async function load() {
     try {
-      const [loadedProfile, loadedTitles] = await Promise.all([fetchMyProfile(), fetchTitles()]);
+      const [loadedProfile, loadedTitles, loadedLevels] = await Promise.all([
+        fetchMyProfile(),
+        fetchTitles(),
+        fetchLevels(),
+      ]);
       setProfile(loadedProfile);
+      setLevels(loadedLevels);
       setTitles(loadedTitles);
       setSelectedTitleId(loadedProfile.selectedTitleId);
       setHasError(false);
@@ -28,9 +36,12 @@ export default function ProfileScreen() {
     }
   }
 
-  useEffect(() => {
-    load();
-  }, []);
+  // Recarrega sempre que a aba aparece (pontos mudam depois de postar).
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, []),
+  );
 
   // Sair: a sessão some e o layout raiz leva para o login sozinho.
   async function handleSignOut() {
@@ -56,6 +67,7 @@ export default function ProfileScreen() {
   }
 
   const selectedTitle = titles.find((title) => title.id === selectedTitleId);
+  const levelProgress = getLevelProgress(profile.points, levels);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -69,8 +81,24 @@ export default function ProfileScreen() {
 
       <View style={styles.statsRow}>
         <StatBox label="Pontos" value={String(profile.points)} />
-        <StatBox label="Nível" value={String(profile.level)} />
+        <StatBox label="Nível" value={String(levelProgress.current.level)} />
         <StatBox label="Streak" value={`${profile.streakWeeks} sem. 🔥`} />
+      </View>
+
+      <View style={styles.levelCard}>
+        <Text style={styles.levelName}>{levelProgress.current.name}</Text>
+        <View
+          style={styles.progressTrack}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: 100, now: Math.round(levelProgress.progress * 100) }}
+        >
+          <View style={[styles.progressFill, { width: `${Math.round(levelProgress.progress * 100)}%` }]} />
+        </View>
+        <Text style={styles.levelHint}>
+          {levelProgress.next
+            ? `Faltam ${levelProgress.pointsToNext} pontos para o nível ${levelProgress.next.level} (${levelProgress.next.name})`
+            : "Nível máximo! Você é uma lenda 👑"}
+        </Text>
       </View>
 
       <Text style={styles.sectionTitle}>Seus títulos</Text>
@@ -129,6 +157,18 @@ const styles = StyleSheet.create({
   username: { marginTop: 8, fontSize: 22, fontWeight: "bold", color: colors.text },
   selectedTitle: { marginTop: 4, fontSize: 15, color: colors.accent },
   statsRow: { flexDirection: "row", gap: 10 },
+  levelCard: {
+    marginTop: 12,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  levelName: { fontSize: 16, fontWeight: "bold", color: colors.text },
+  progressTrack: { marginTop: 10, height: 10, borderRadius: 999, backgroundColor: colors.border, overflow: "hidden" },
+  progressFill: { height: "100%", borderRadius: 999, backgroundColor: colors.accent },
+  levelHint: { marginTop: 8, fontSize: 13, color: colors.muted },
   statBox: {
     flex: 1,
     alignItems: "center",

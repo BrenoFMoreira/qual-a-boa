@@ -43,3 +43,10 @@ export type Profile = {
   selectedTitleId: string | null;
   unlockedTitleIds: string[];
 };
+
+/** Faixa de nível (vem da tabela levels do banco). */
+export type LevelInfo = {
+  level: number;
+  minPoints: number;
+  name: string;
+};
