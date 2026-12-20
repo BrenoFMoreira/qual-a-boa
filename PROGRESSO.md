@@ -8,7 +8,9 @@
 ## Status atual
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
-- **Fase:** Etapa 2 ✅ concluída (2026-12-20). Próxima: Etapa 3 (Supabase).
+- **Fase:** Etapa 3 ✅ concluída (2026-12-20). Próxima: Etapa 4 (conectar o app ao banco).
+- **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
+- ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
 - **Repositório:** https://github.com/BrenoFMoreira/qual-a-boa (público, branch `main`)
 - **Ambiente do usuário:** Windows 11 (usa o Prompt de Comando/cmd); Node.js v24.21.0; Git 2.56.0; VS Code; iPhone com Expo Go (SDK 57) e login na conta Expo; terminal do VS Code (PowerShell)
@@ -66,7 +68,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 | 0 | Preparação do ambiente (Node, Git, VS Code, Expo Go, conta GitHub, repositório) | terminal, Git, dependências | — | ✅ Concluída (2026-10-02) |
 | 1 | Criar o app Expo e rodar no celular; estrutura de pastas | projeto JS/TS, arquivos, componentes | Plan, revisão | ✅ Concluída (2026-10-18) |
 | 2 | Navegação e telas com dados falsos (Feed, Local, Perfil) | componentes, props, estado, listas | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
-| 3 | Banco de dados: projeto Supabase, tabela de locais, seed | banco relacional, tabelas, SQL, migrações, RLS | Plan, segurança, revisão | ⏳ Pendente |
+| 3 | Banco de dados: projeto Supabase, tabela de locais, seed | banco relacional, tabelas, SQL, migrações, RLS | Plan, segurança, revisão | ✅ Concluída (2026-12-20) |
 | 4 | Conectar o app ao banco: listar locais reais | API, HTTP, requisição, async/await, variáveis de ambiente | Plan, testes, revisão | ⏳ Pendente |
 | 5 | Cadastro, login e perfil | autenticação, sessão, tokens, RLS por usuário | Plan, segurança, testes, revisão | ⏳ Pendente |
 | 6 | Postar "tá rolando" + expiração + feed ranqueado | relacionamentos (chave estrangeira), datas, consultas com filtro | Plan, segurança, testes, revisão | ⏳ Pendente |
@@ -85,6 +87,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - **Etapa 1 — App Expo rodando no iPhone (2026-10-18):** projeto criado em `mobile/` com `create-expo-app` (template `default@sdk-57`, sem git aninhado, `--no-agents-md`); exemplo removido com `reset-project`; `app.json` com nome "Qual a Boa", slug `qual-a-boa` e scheme `qualaboa`; tela inicial (`src/app/index.tsx`) e layout com `Stack` sem cabeçalho (`src/app/_layout.tsx`).
 
 - **Etapa 2 — Telas com dados falsos (2026-12-20):** navegação com abas (Agora/Perfil) e tela do local; tipos, constantes, lógica pura (`posts`, `ranking`, `format`), mocks de BH, services com atraso simulado; feed ranqueado (FlatList + VenueCard + VibeIndicator), tela do local com posts ativos, perfil com pontos/nível/streak e títulos (secretos aparecem como "???").
+- **Etapa 3 — Banco (2026-12-20):** projeto Supabase criado; tabela `venues` (uuid, enum de categoria, checks de lat/long, `unique(name, address)`); RLS com leitura pública e nenhuma escrita pelo app; seed com os 8 locais fictícios de BH.
 
 ### Funcionalidades implementadas
 - Tela de boas-vindas "Qual a Boa 🍻" (fundo roxo, título e subtítulo), rodando no iPhone via Expo Go.
@@ -94,6 +97,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - Etapa 1: app aberto no iPhone pelo Expo Go ✅; Fast Refresh testado com edição feita pelo usuário ✅; `npx tsc --noEmit` sem erros ✅; `npx expo-doctor@latest` 21/21 checks ✅; `/code-review` (nível low) sem apontamentos ✅. Testes automatizados (Jest) ficaram para a Etapa 2, de propósito.
 
 - Etapa 2: `npm test` 4 suítes / 28 testes ✅; `npx tsc --noEmit` sem erros ✅ (foi preciso `"types": ["jest", "node"]` no tsconfig e regenerar `.expo/types` com `expo start`); versão web conferida no navegador: feed, local e perfil sem erros no console ✅. **Falta testar no iPhone.**
+- Etapa 3: como `anon`, `select` devolve 8 locais ✅, `insert` barrado pela RLS ✅, `update` afeta 0 linhas ✅; advisor de segurança do Supabase sem apontamentos ✅.
 
 ### Conceitos já aprendidos
 - **Etapa 0:** terminal e comandos (`cd`, aspas em caminhos com espaço); Git (repositório, `git init`, `git status`, `git add`, `git commit`, Conventional Commits); `.gitignore` e por que segredos não vão para o Git; GitHub (remote, `origin`, `git remote add/set-url/-v`, `git push -u`, diferença entre push e pull); ler mensagens de erro; diferença entre warning e error (avisos LF/CRLF são inofensivos).
