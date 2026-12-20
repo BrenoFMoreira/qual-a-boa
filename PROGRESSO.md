@@ -13,7 +13,7 @@
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
 - **Repositório:** https://github.com/BrenoFMoreira/qual-a-boa (público, branch `main`)
-- **Ambiente do usuário:** Windows 11 (usa o Prompt de Comando/cmd); Node.js v24.21.0; Git 2.56.0; VS Code; iPhone com Expo Go (SDK 57) e login na conta Expo; terminal do VS Code (PowerShell)
+- **Ambiente do usuário:** Windows 11 (usa o Prompt de Comando/cmd); Node.js v24.21.0; Git 2.56.0; VS Code; iPhone com Expo Go (SDK 58) e login na conta Expo; terminal do VS Code (PowerShell)
 
 ---
 
@@ -115,12 +115,12 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - Limitação conhecida (MVP): a localização vem do celular e pode ser falsificada por apps de GPS falso. Aceitável para portfólio; registrar no README.
 - Erros resolvidos na Etapa 0 (para referência): remote cadastrado com o link de exemplo (`SEU-USUARIO`), corrigido com `git remote set-url`; `Repository not found` porque o repositório ainda não tinha sido criado no site.
 - Erros resolvidos na Etapa 1: celular não atualizava após salvar → reload (`r`); erros `[runtime not ready]` (ExpoAsset/ExponentConstants/"main" not registered) após um reload → temporários, resolvidos com `npx expo start --clear`.
-- ⚠️ Atualização futura: quando o Expo Go da App Store passar para o SDK 58, o projeto (SDK 57) deixará de abrir no iPhone. Correção: `npx expo install expo@^58.0.0 --fix` e `npx expo-doctor@latest` (ler as mudanças do SDK 58 antes).
+- ✅ 2026-12-20: o Expo Go do iPhone passou para o SDK 58 e o projeto parou de abrir. Atualizado para o SDK 58 (expo 58.1.4, React 19.3, React Native 0.88). O `npx expo install --fix` travou num conflito de versões (ERESOLVE); resolvido apagando `node_modules` e `package-lock.json`, alinhando as versões e subindo as ferramentas de teste (jest ~30.5.2, @types/jest ^30, test-renderer ~1.3, jest-expo ~58.0.17). `expo-doctor` 20/20, `tsc` ok, 60 testes ok, export web ok. **No outro PC: rodar `npm install` dentro de `mobile/` depois do `git pull`.**
 - Imagens de exemplo do template (react-logo, tabIcons, tutorial-web etc.) continuam em `mobile/assets/`; serão substituídas pela identidade visual na Etapa 11.
 - Lição: não rodar `npm audit fix --force` em projeto Expo (troca versões compatíveis à força).
 - Etapa 2a: `npx tsc --noEmit` pegou um link com rota tipada no formato errado (`href="/venue/v1"`); corrigido para `href={{ pathname: "/venue/[id]", params: { id: "v1" } }}`. Lição: funcionar no celular ≠ estar correto.
 - Etapa 2a: `npx expo start` rodado na raiz deu `ConfigError ... package.json does not exist` (e ofereceu baixar o Expo 58). Comandos `npx expo`/`npm` rodam dentro de `mobile/`; comandos `git`, na raiz.
 - Ponto de atenção do aprendizado: o usuário tem dificuldade com os comandos `git add`, `commit` e `push` (o `status` está tranquilo). Foi criado o `docs/guia-git.md`; praticar no início das próximas sessões.
 - Etapa 2b (instalação de testes): `npx expo install ... "--" --dev` colocou `jest`/`jest-expo`/`@types/jest` em `dependencies` (o `npx expo install` grava pacotes do SDK sempre em `dependencies` e o `--dev` está obsoleto no npm). Corrigido movendo os 3 para `devDependencies` no `package.json` + `npm install`. Lição: para jogar em devDependencies, editar o package.json ou usar `npm install --save-dev` direto (para pacotes fora do SDK).
-- Versões de teste instaladas: jest 29.7.0, jest-expo ~57.0.6, @types/jest 29.5.14, @testing-library/react-native ^14.1.0, test-renderer ~1.2.0 (travado: 1.3 exige React 19.3; o projeto usa 19.2.3).
+- Versões de teste (SDK 58): jest ~30.5.2, jest-expo ~58.0.17, @types/jest ^30, @testing-library/react-native ^14.1.0, test-renderer ~1.3.0.
 - `npm audit --omit=dev` mostra 61 vulnerabilidades (antes da correção: 65). Não caiu mais porque o `expo-router` declara a `@testing-library/react-native` como dependência opcional (peer), então o npm conta as ferramentas de teste como parte do app. São ferramentas de desenvolvimento; não rodar `npm audit fix --force`. Reavaliar na atualização para o SDK 58.
