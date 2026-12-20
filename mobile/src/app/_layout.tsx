@@ -45,6 +45,7 @@ function RootStack() {
         {/* As abas já têm cabeçalho próprio, então escondemos o do Stack */}
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="venue/[id]" options={{ title: "Local" }} />
+        <Stack.Screen name="postar/[venueId]" options={{ presentation: "modal", title: "Tá rolando?" }} />
       </Stack.Protected>
       <Stack.Protected guard={!isLoggedIn}>
         <Stack.Screen name="login" options={{ headerShown: false }} />

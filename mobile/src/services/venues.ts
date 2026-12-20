@@ -1,10 +1,7 @@
-import { buildMockPosts } from "@/data/mock-posts";
-import { MOCK_VENUES } from "@/data/mock-venues";
 import { supabase } from "@/lib/supabase";
-import type { Post, Venue, VenueCategory } from "@/types/models";
+import type { Venue, VenueCategory } from "@/types/models";
 
-// As telas só conhecem ESTAS funções. Etapa 4: locais vêm do Supabase;
-// posts continuam falsos até a Etapa 6.
+// Locais (bares, baladas, botecos) do Supabase. Posts: services/posts.ts.
 
 /** Formato da linha no banco (snake_case). */
 type VenueRow = {
@@ -45,25 +42,4 @@ export async function fetchVenueById(id: string): Promise<Venue | null> {
   const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`Erro ao carregar o local: ${error.message}`);
   return data ? toVenue(data as VenueRow) : null;
-}
-
-/**
- * Posts falsos (até a Etapa 6). Os mocks usam ids "v1".."v8"; aqui
- * trocamos pelo id real do banco, casando pelo nome do local.
- */
-export async function fetchPosts(): Promise<Post[]> {
-  const venues = await fetchVenues();
-  const realIdByName = new Map(venues.map((venue) => [venue.name, venue.id]));
-  const realIdByMockId = new Map(
-    MOCK_VENUES.map((mock) => [mock.id, realIdByName.get(mock.name) ?? mock.id]),
-  );
-  return buildMockPosts(new Date()).map((post) => ({
-    ...post,
-    venueId: realIdByMockId.get(post.venueId) ?? post.venueId,
-  }));
-}
-
-export async function fetchPostsByVenue(venueId: string): Promise<Post[]> {
-  const posts = await fetchPosts();
-  return posts.filter((post) => post.venueId === venueId);
 }

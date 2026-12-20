@@ -1,8 +1,9 @@
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/EmptyState";
+import { PrimaryButton } from "@/components/PrimaryButton";
 import { PostItem } from "@/components/PostItem";
 import { VibeIndicator } from "@/components/VibeIndicator";
 import { CATEGORY_LABELS } from "@/constants/labels";
@@ -10,7 +11,8 @@ import { POST_DURATION_HOURS } from "@/constants/rules";
 import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
 import { averageVibe, getActivePosts } from "@/lib/posts";
-import { fetchPostsByVenue, fetchVenueById } from "@/services/venues";
+import { fetchActivePosts } from "@/services/posts";
+import { fetchVenueById } from "@/services/venues";
 import type { Post, Venue } from "@/types/models";
 
 // Os 3 "momentos" possíveis da tela. O TypeScript garante que, em "ready",
@@ -26,17 +28,21 @@ export default function VenueScreen() {
   const router = useRouter();
   const [state, setState] = useState<ScreenState>({ status: "loading" });
 
-  // [id] = roda de novo se o id da URL mudar.
-  useEffect(() => {
-    Promise.all([fetchVenueById(id), fetchPostsByVenue(id)]).then(([venue, posts]) => {
-      if (venue === null) {
-        setState({ status: "not-found" });
-        return;
-      }
-      const loadedAt = new Date();
-      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt });
-    }).catch(() => setState({ status: "error" }));
-  }, [id]);
+  // Recarrega ao abrir e ao voltar da tela de postar.
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([fetchVenueById(id), fetchActivePosts(id)])
+        .then(([venue, posts]) => {
+          if (venue === null) {
+            setState({ status: "not-found" });
+            return;
+          }
+          const loadedAt = new Date();
+          setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt });
+        })
+        .catch(() => setState({ status: "error" }));
+    }, [id]),
+  );
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -101,6 +107,12 @@ export default function VenueScreen() {
               <Text style={styles.activity}>{formatActivity(activePosts.length)}</Text>
               <VibeIndicator vibe={averageVibe(activePosts)} />
             </View>
+            <View style={styles.postButton}>
+              <PrimaryButton
+                label="🔥 Tá rolando? Conta aí"
+                onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
+              />
+            </View>
             <Text style={styles.sectionTitle}>O que estão dizendo</Text>
           </View>
         }
@@ -134,6 +146,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   activity: { fontSize: 14, color: colors.highlight },
+  postButton: { marginTop: 16 },
   sectionTitle: { marginTop: 24, fontSize: 18, fontWeight: "bold", color: colors.text },
   separator: { height: 10 },
 });

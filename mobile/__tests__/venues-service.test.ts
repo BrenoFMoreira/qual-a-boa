@@ -1,5 +1,5 @@
 import { MOCK_VENUES } from "@/data/mock-venues";
-import { fetchPosts, fetchVenueById, fetchVenues } from "@/services/venues";
+import { fetchVenueById, fetchVenues } from "@/services/venues";
 
 // Simula o Supabase: devolve os locais com ids "reais" (uuid) inventados.
 const mockRows = MOCK_VENUES.map((venue, index) => ({
@@ -38,12 +38,5 @@ describe("services/venues (Supabase simulado)", () => {
   it("fetchVenueById encontra pelo uuid", async () => {
     const venue = await fetchVenueById(mockRows[2].id);
     expect(venue?.name).toBe(MOCK_VENUES[2].name);
-  });
-
-  it("fetchPosts troca os ids falsos (v1..v8) pelos ids reais", async () => {
-    const posts = await fetchPosts();
-    const realIds = new Set(mockRows.map((row) => row.id));
-    expect(posts.length).toBeGreaterThan(0);
-    expect(posts.every((post) => realIds.has(post.venueId))).toBe(true);
   });
 });

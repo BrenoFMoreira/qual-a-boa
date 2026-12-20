@@ -1,0 +1,68 @@
+import { supabase } from "@/lib/supabase";
+import type { Post, VibeLevel } from "@/types/models";
+
+// Posts "tá rolando" do banco. Criar post é SEMPRE pela função
+// create_post do servidor, que aplica as regras (2h, limite de 2 por local).
+
+/** Linha de posts com o nome de usuário embutido (join com profiles). */
+type PostRow = {
+  id: string;
+  venue_id: string;
+  user_id: string;
+  vibe: number;
+  comment: string | null;
+  created_at: string;
+  expires_at: string;
+  profiles: { username: string } | null;
+};
+
+const POST_COLUMNS = "id, venue_id, user_id, vibe, comment, created_at, expires_at, profiles(username)";
+
+export function toPost(row: PostRow): Post {
+  return {
+    id: row.id,
+    venueId: row.venue_id,
+    userId: row.user_id,
+    username: row.profiles?.username ?? "alguém",
+    vibe: row.vibe as VibeLevel,
+    comment: row.comment,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+  };
+}
+
+/** Só posts ainda válidos (expires_at no futuro), do mais novo ao mais antigo. */
+export async function fetchActivePosts(venueId?: string): Promise<Post[]> {
+  let query = supabase
+    .from("posts")
+    .select(POST_COLUMNS)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false });
+  if (venueId !== undefined) query = query.eq("venue_id", venueId);
+
+  const { data, error } = await query;
+  if (error) throw new Error(`Erro ao carregar posts: ${error.message}`);
+  return (data as unknown as PostRow[]).map(toPost);
+}
+
+export type CreatePostResult = { ok: true } | { ok: false; error: string };
+
+/** Traduz os erros da função create_post para português. */
+export function translatePostError(message: string): string {
+  if (message.includes("POST_LIMIT_REACHED")) return "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!";
+  if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";
+  if (message.includes("VENUE_NOT_FOUND")) return "Esse local não existe mais.";
+  if (message.includes("comment_check")) return "O comentário pode ter no máximo 140 caracteres.";
+  if (message.toLowerCase().includes("fetch") || message.toLowerCase().includes("network")) return "Sem conexão. Confira sua internet.";
+  return "Não deu para postar. Tente de novo.";
+}
+
+export async function createPost(venueId: string, vibe: VibeLevel, comment: string): Promise<CreatePostResult> {
+  const { error } = await supabase.rpc("create_post", {
+    p_venue_id: venueId,
+    p_vibe: vibe,
+    p_comment: comment.trim() === "" ? null : comment.trim(),
+  });
+  if (error) return { ok: false, error: translatePostError(error.message) };
+  return { ok: true };
+}

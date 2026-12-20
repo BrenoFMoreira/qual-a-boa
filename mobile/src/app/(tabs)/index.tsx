@@ -1,17 +1,18 @@
-import { useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/EmptyState";
 import { VenueCard } from "@/components/VenueCard";
 import { colors } from "@/constants/theme";
 import { getVenueRanking, type VenueRanking } from "@/lib/ranking";
-import { fetchPosts, fetchVenues } from "@/services/venues";
+import { fetchActivePosts } from "@/services/posts";
+import { fetchVenues } from "@/services/venues";
 
 // Busca os dados (service) e calcula o ranking (lib). Fica fora do componente
 // porque não depende de nada da tela.
 async function loadRanking(): Promise<VenueRanking[]> {
-  const [venues, posts] = await Promise.all([fetchVenues(), fetchPosts()]);
+  const [venues, posts] = await Promise.all([fetchVenues(), fetchActivePosts()]);
   return getVenueRanking(venues, posts, new Date());
 }
 
@@ -34,10 +35,12 @@ export default function FeedScreen() {
     }
   }
 
-  // Roda uma vez quando a tela aparece ([] = sem dependências).
-  useEffect(() => {
-    load().finally(() => setIsLoading(false));
-  }, []);
+  // Recarrega toda vez que a tela volta a aparecer (ex.: depois de postar).
+  useFocusEffect(
+    useCallback(() => {
+      load().finally(() => setIsLoading(false));
+    }, []),
+  );
 
   // Puxar a lista para baixo → recarrega.
   async function handleRefresh() {

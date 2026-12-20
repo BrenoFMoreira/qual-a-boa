@@ -1,0 +1,126 @@
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+
+import { PrimaryButton } from "@/components/PrimaryButton";
+import { VIBE_LABELS } from "@/constants/labels";
+import { COMMENT_MAX_LENGTH, POST_DURATION_HOURS } from "@/constants/rules";
+import { colors } from "@/constants/theme";
+import { createPost } from "@/services/posts";
+import { fetchVenueById } from "@/services/venues";
+import type { VibeLevel } from "@/types/models";
+
+const VIBES: VibeLevel[] = [1, 2, 3];
+
+// Tela "Tá rolando?": escolhe o nível de animação + comentário opcional.
+// Quem valida as regras de verdade é o servidor (create_post).
+export default function CreatePostScreen() {
+  const { venueId } = useLocalSearchParams<{ venueId: string }>();
+  const router = useRouter();
+  const [venueName, setVenueName] = useState<string | null>(null);
+  const [vibe, setVibe] = useState<VibeLevel | null>(null);
+  const [comment, setComment] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    fetchVenueById(venueId)
+      .then((venue) => setVenueName(venue?.name ?? null))
+      .catch(() => setVenueName(null));
+  }, [venueId]);
+
+  async function handleSubmit() {
+    if (vibe === null) return setError("Escolha como está o clima.");
+    setIsSubmitting(true);
+    const result = await createPost(venueId, vibe, comment);
+    setIsSubmitting(false);
+    if (!result.ok) return setError(result.error);
+    router.back(); // a tela do local recarrega sozinha ao voltar
+  }
+
+  return (
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <Stack.Screen options={{ title: "Tá rolando?" }} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.venue}>{venueName ?? " "}</Text>
+        <Text style={styles.question}>Como está agora?</Text>
+
+        <View style={styles.vibes} accessibilityRole="radiogroup">
+          {VIBES.map((level) => {
+            const isSelected = vibe === level;
+            return (
+              <Pressable
+                key={level}
+                onPress={() => {
+                  setVibe(level);
+                  setError(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={VIBE_LABELS[level]}
+                style={[styles.vibe, isSelected && styles.vibeSelected]}
+              >
+                <Text style={styles.vibeEmoji}>{"🔥".repeat(level)}</Text>
+                <Text style={[styles.vibeLabel, isSelected && styles.vibeLabelSelected]}>{VIBE_LABELS[level]}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <Text style={styles.label}>Comentário (opcional)</Text>
+        <TextInput
+          value={comment}
+          onChangeText={setComment}
+          maxLength={COMMENT_MAX_LENGTH}
+          multiline
+          placeholder="Ex.: pista lotada, fila andando rápido…"
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Comentário"
+          style={styles.input}
+        />
+        <Text style={styles.counter}>{`${comment.length}/${COMMENT_MAX_LENGTH}`}</Text>
+
+        {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
+
+        <PrimaryButton label="Postar" onPress={handleSubmit} loading={isSubmitting} />
+        <Text style={styles.hint}>{`Seu post some sozinho em ${POST_DURATION_HOURS} horas.`}</Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: colors.background },
+  content: { padding: 20 },
+  venue: { fontSize: 24, fontWeight: "bold", color: colors.text },
+  question: { marginTop: 4, marginBottom: 16, fontSize: 16, color: colors.accent },
+  vibes: { flexDirection: "row", gap: 10 },
+  vibe: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  vibeSelected: { borderColor: colors.accent, borderWidth: 2 },
+  vibeEmoji: { fontSize: 20 },
+  vibeLabel: { marginTop: 6, fontSize: 14, color: colors.muted },
+  vibeLabelSelected: { color: colors.text, fontWeight: "bold" },
+  label: { marginTop: 24, marginBottom: 6, fontSize: 14, fontWeight: "600", color: colors.accent },
+  input: {
+    minHeight: 90,
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    fontSize: 16,
+    textAlignVertical: "top",
+  },
+  counter: { marginTop: 4, marginBottom: 16, fontSize: 12, color: colors.muted, textAlign: "right" },
+  error: { marginBottom: 14, fontSize: 14, color: colors.danger, textAlign: "center" },
+  hint: { marginTop: 12, fontSize: 13, color: colors.muted, textAlign: "center" },
+});
