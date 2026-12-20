@@ -8,7 +8,7 @@
 ## Status atual
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
-- **Fase:** Etapa 5 ✅ concluída (2026-12-20). Próxima: Etapa 6 (postar "tá rolando" + expiração + feed ranqueado com posts reais). Antes: usuário testar cadastro/login no iPhone.
+- **Fase:** Etapa 5 ✅ concluída (2026-12-20). Próxima: Etapa 6 (postar "tá rolando" + expiração + feed ranqueado com posts reais). Cadastro testado pelo usuário no iPhone em 2026-12-20 ✅ (e-mail de confirmação chegou).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
@@ -76,7 +76,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 | 8 | Gamificação I: pontos e níveis | regras de negócio no servidor, triggers | Plan, testes, revisão | ⏳ Pendente |
 | 9 | Gamificação II: streak, títulos e tela de perfil | lógica com datas, desbloqueios | Plan, testes, revisão | ⏳ Pendente |
 | 10 | Mapa com os locais e quais estão "rolando" | bibliotecas nativas, coordenadas, marcadores | Plan, revisão | ⏳ Pendente |
-| 11 | Polimento para portfólio: loading/erros, visual, README com prints e GIF | UX, documentação | revisão | ⏳ Pendente |
+| 11 | Polimento para portfólio: loading/erros, visual, README com prints e GIF + **página/deep link de confirmação de e-mail** (ver pendência) | UX, documentação | revisão | ⏳ Pendente |
 
 ---
 
@@ -110,7 +110,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 
 ### Problemas conhecidos / observações
 - ⚠️ Etapa 9: `selected_title_id` aceita qualquer texto hoje (aviso do `/security-review`, impacto só cosmético agora). Ao criar as tabelas de títulos, trocar a escolha por uma RPC que confere se o título está desbloqueado (ou trigger + FK) e tirar o `grant update` dessa coluna.
-- O link de confirmação de e-mail redireciona para a "Site URL" do Supabase (padrão `localhost:3000`), que não abre no celular; a conta fica confirmada mesmo assim. Ajustar em Authentication > URL Configuration se incomodar. O SMTP grátis do Supabase manda poucos e-mails por hora.
+- 📌 **PENDÊNCIA PARA A VERSÃO FINAL (pedido do usuário em 2026-12-20):** o link de confirmação de e-mail abre uma página que não carrega (redireciona para a "Site URL" padrão do Supabase, `localhost:3000`). A conta é confirmada, mas o usuário **não quer isso na versão final**. Resolver na Etapa 11 (ou antes de publicar): página de confirmação própria ("Conta confirmada! Volte ao app") ou deep link `qualaboa://` que abre o app já logado; configurar em Authentication > URL Configuration (Site URL + Redirect URLs) e personalizar o texto do e-mail em português. O SMTP grátis do Supabase manda poucos e-mails por hora: para a versão final, avaliar um SMTP próprio.
 - Os agentes do ECC (planejamento, revisão, testes, segurança) **não foram encontrados** nesta sessão. Substitutos disponíveis: agente `Plan` (planejamento), `/code-review` (revisão), `/security-review` (segurança); testes serão escritos diretamente.
 - Limitação conhecida (MVP): a localização vem do celular e pode ser falsificada por apps de GPS falso. Aceitável para portfólio; registrar no README.
 - Erros resolvidos na Etapa 0 (para referência): remote cadastrado com o link de exemplo (`SEU-USUARIO`), corrigido com `git remote set-url`; `Repository not found` porque o repositório ainda não tinha sido criado no site.
