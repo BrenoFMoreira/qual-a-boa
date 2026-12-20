@@ -1,5 +1,6 @@
 import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
+import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
 import { getMarkerStatus } from "@/lib/map";
@@ -26,6 +27,7 @@ export function VenueMap({ rankings, onOpenVenue }: VenueMapProps) {
             <View style={styles.texts}>
               <Text style={styles.name}>{item.venue.name}</Text>
               <Text style={styles.meta}>{formatActivity(item.activePostCount)}</Text>
+              <OpeningStatusText hours={item.venue.hours} style={styles.meta} />
             </View>
             <Text style={styles.label}>{status.label}</Text>
           </Pressable>

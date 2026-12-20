@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from "react-native";
 import MapView, { Callout, Marker } from "react-native-maps";
 
+import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { CATEGORY_LABELS } from "@/constants/labels";
 import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
@@ -42,6 +43,7 @@ export function VenueMap({ rankings, onOpenVenue }: VenueMapProps) {
                   {`${CATEGORY_LABELS[item.venue.category]} · ${item.venue.neighborhood}`}
                 </Text>
                 <Text style={styles.calloutActivity}>{formatActivity(item.activePostCount)}</Text>
+                <OpeningStatusText hours={item.venue.hours} color="#1a1033" style={styles.calloutOpening} />
                 <Text style={styles.calloutLink}>Toque para ver o local →</Text>
               </View>
             </Callout>
@@ -65,5 +67,6 @@ const styles = StyleSheet.create({
   calloutTitle: { fontSize: 15, fontWeight: "bold", color: "#1a1033" },
   calloutMeta: { marginTop: 2, fontSize: 12, color: "#555555" },
   calloutActivity: { marginTop: 4, fontSize: 12, color: "#1a1033" },
+  calloutOpening: { marginTop: 4, fontSize: 12 },
   calloutLink: { marginTop: 6, fontSize: 12, fontWeight: "bold", color: "#6b4fd8" },
 });

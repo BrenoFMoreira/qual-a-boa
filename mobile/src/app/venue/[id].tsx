@@ -1,8 +1,9 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/EmptyState";
+import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { PostItem } from "@/components/PostItem";
 import { VibeIndicator } from "@/components/VibeIndicator";
@@ -10,6 +11,7 @@ import { CATEGORY_LABELS } from "@/constants/labels";
 import { POST_DURATION_HOURS } from "@/constants/rules";
 import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
+import { getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
@@ -103,6 +105,28 @@ export default function VenueScreen() {
             <Text style={styles.name}>{venue.name}</Text>
             <Text style={styles.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
             <Text style={styles.address}>{`📍 ${venue.address}`}</Text>
+            <OpeningStatusText hours={venue.hours} now={loadedAt} style={styles.opening} />
+            {venue.instagram ? (
+              <Pressable
+                onPress={() => Linking.openURL(`https://www.instagram.com/${venue.instagram}/`)}
+                accessibilityRole="link"
+                accessibilityLabel={`Abrir o Instagram de ${venue.name}`}
+                style={({ pressed }) => [styles.instagram, pressed && styles.pressed]}
+              >
+                <Text style={styles.instagramText}>{`📸 @${venue.instagram} · ver no Instagram`}</Text>
+              </Pressable>
+            ) : null}
+            {venue.hours && venue.hours.length > 0 ? (
+              <View style={styles.hoursCard}>
+                <Text style={styles.hoursTitle}>🕒 Horário de funcionamento</Text>
+                {getWeeklyHours(venue.hours).map((day) => (
+                  <View key={day.label} style={styles.hoursRow}>
+                    <Text style={styles.hoursDay}>{day.label}</Text>
+                    <Text style={[styles.hoursText, day.text === "Fechado" && styles.hoursClosed]}>{day.text}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
             <View style={styles.statsRow}>
               <Text style={styles.activity}>{formatActivity(activePosts.length)}</Text>
               <VibeIndicator vibe={averageVibe(activePosts)} />
@@ -136,6 +160,24 @@ const styles = StyleSheet.create({
   name: { fontSize: 26, fontWeight: "bold", color: colors.text },
   meta: { marginTop: 4, fontSize: 14, color: colors.accent },
   address: { marginTop: 4, fontSize: 14, color: colors.muted },
+  opening: { marginTop: 10, fontSize: 15 },
+  instagram: {
+    marginTop: 12,
+    alignSelf: "flex-start",
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.accent,
+  },
+  instagramText: { fontSize: 14, color: colors.accent, fontWeight: "bold" },
+  pressed: { opacity: 0.7 },
+  hoursCard: { marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.surface },
+  hoursTitle: { marginBottom: 8, fontSize: 15, fontWeight: "bold", color: colors.text },
+  hoursRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
+  hoursDay: { fontSize: 14, color: colors.muted },
+  hoursText: { fontSize: 14, color: colors.text },
+  hoursClosed: { color: colors.muted },
   statsRow: {
     marginTop: 16,
     padding: 14,

@@ -11,6 +11,17 @@ export type Venue = {
   address: string;
   latitude: number;
   longitude: number;
+  /** @ do Instagram sem o "@" (null = não cadastrado). */
+  instagram?: string | null;
+  /** Horário de funcionamento (vazio = não informado). */
+  hours?: VenueHours[];
+};
+
+/** Um dia de funcionamento, no horário de BH. */
+export type VenueHours = {
+  weekday: number; // 0 = domingo ... 6 = sábado (dia em que abre)
+  opensAt: string; // "18:00" ou "18:00:00"
+  closesAt: string; // menor ou igual a opensAt = fecha no dia seguinte
 };
 
 /** Nível de animação: 1 = de boa, 2 = animado, 3 = bombando. */

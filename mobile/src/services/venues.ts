@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
-import type { Venue, VenueCategory } from "@/types/models";
+import type { Venue, VenueCategory, VenueHours } from "@/types/models";
 
-// Locais (bares, baladas, botecos) do Supabase. Posts: services/posts.ts.
+// Locais do Supabase, com Instagram e horário de funcionamento. Posts: services/posts.ts.
 
 /** Formato da linha no banco (snake_case). */
 type VenueRow = {
@@ -12,9 +12,12 @@ type VenueRow = {
   address: string;
   latitude: number;
   longitude: number;
+  instagram: string | null;
+  venue_hours: { weekday: number; opens_at: string; closes_at: string }[] | null;
 };
 
-const VENUE_COLUMNS = "id, name, category, neighborhood, address, latitude, longitude";
+const VENUE_COLUMNS =
+  "id, name, category, neighborhood, address, latitude, longitude, instagram, venue_hours(weekday, opens_at, closes_at)";
 
 export function toVenue(row: VenueRow): Venue {
   return {
@@ -25,13 +28,17 @@ export function toVenue(row: VenueRow): Venue {
     address: row.address,
     latitude: row.latitude,
     longitude: row.longitude,
+    instagram: row.instagram,
+    hours: (row.venue_hours ?? []).map(
+      (item): VenueHours => ({ weekday: item.weekday, opensAt: item.opens_at, closesAt: item.closes_at }),
+    ),
   };
 }
 
 export async function fetchVenues(): Promise<Venue[]> {
   const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS).order("name");
   if (error) throw new Error(`Erro ao carregar locais: ${error.message}`);
-  return (data as VenueRow[]).map(toVenue);
+  return (data as unknown as VenueRow[]).map(toVenue);
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -41,5 +48,5 @@ export async function fetchVenueById(id: string): Promise<Venue | null> {
   if (!UUID_PATTERN.test(id)) return null;
   const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS).eq("id", id).maybeSingle();
   if (error) throw new Error(`Erro ao carregar o local: ${error.message}`);
-  return data ? toVenue(data as VenueRow) : null;
+  return data ? toVenue(data as unknown as VenueRow) : null;
 }

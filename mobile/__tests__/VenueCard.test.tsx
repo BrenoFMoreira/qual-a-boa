@@ -33,4 +33,20 @@ describe("VenueCard", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Ver detalhes de Bar do Teste" }));
     expect(handlePress).toHaveBeenCalledTimes(1);
   });
+
+  it("mostra o aviso de horário quando o local tem horário cadastrado", async () => {
+    jest.useFakeTimers({ now: new Date("2026-12-18T23:35:00-03:00") }); // sexta 23h35 em BH
+    const withHours: Venue = {
+      ...venue,
+      hours: [{ weekday: 5, opensAt: "17:00", closesAt: "00:00" }],
+    };
+    await render(<VenueCard venue={withHours} activePostCount={2} averageVibe={3} />);
+    expect(screen.getByText("⚠️ Fecha em 25 min (às 00:00)")).toBeOnTheScreen();
+    jest.useRealTimers();
+  });
+
+  it("sem horário cadastrado não mostra aviso", async () => {
+    await render(<VenueCard venue={venue} activePostCount={0} averageVibe={null} />);
+    expect(screen.queryByText(/Aberto|Fechado|Fecha em/)).toBeNull();
+  });
 });

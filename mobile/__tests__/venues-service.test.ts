@@ -40,3 +40,32 @@ describe("services/venues (Supabase simulado)", () => {
     expect(venue?.name).toBe(MOCK_VENUES[2].name);
   });
 });
+
+describe("toVenue", () => {
+  it("converte Instagram e horários do banco", () => {
+    const { toVenue } = jest.requireActual("@/services/venues") as typeof import("@/services/venues");
+    const venue = toVenue({
+      id: "x",
+      name: "Bar",
+      category: "bar",
+      neighborhood: "Savassi",
+      address: "Rua 1",
+      latitude: 0,
+      longitude: 0,
+      instagram: "bardoteste",
+      venue_hours: [{ weekday: 5, opens_at: "18:00:00", closes_at: "01:00:00" }],
+    });
+    expect(venue.instagram).toBe("bardoteste");
+    expect(venue.hours).toEqual([{ weekday: 5, opensAt: "18:00:00", closesAt: "01:00:00" }]);
+  });
+
+  it("local sem horário → lista vazia", () => {
+    const { toVenue } = jest.requireActual("@/services/venues") as typeof import("@/services/venues");
+    const venue = toVenue({
+      id: "x", name: "Bar", category: "bar", neighborhood: "S", address: "R", latitude: 0, longitude: 0,
+      instagram: null, venue_hours: null,
+    });
+    expect(venue.hours).toEqual([]);
+    expect(venue.instagram).toBeNull();
+  });
+});

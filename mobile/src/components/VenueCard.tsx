@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
+import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { VibeIndicator } from "@/components/VibeIndicator";
 import { CATEGORY_LABELS } from "@/constants/labels";
 import { colors } from "@/constants/theme";
@@ -31,6 +32,7 @@ export function VenueCard({ venue, activePostCount, averageVibe, position, onPre
         <Text style={styles.name}>{venue.name}</Text>
         <Text style={styles.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
         <Text style={[styles.activity, isActive && styles.activityOn]}>{formatActivity(activePostCount)}</Text>
+        <OpeningStatusText hours={venue.hours} style={styles.opening} />
       </View>
       <VibeIndicator vibe={averageVibe} />
     </Pressable>
@@ -56,4 +58,5 @@ const styles = StyleSheet.create({
   meta: { marginTop: 2, fontSize: 13, color: colors.muted },
   activity: { marginTop: 6, fontSize: 13, color: colors.muted },
   activityOn: { color: colors.highlight },
+  opening: { marginTop: 4, fontSize: 12 },
 });
