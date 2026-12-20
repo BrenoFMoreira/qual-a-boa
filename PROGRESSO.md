@@ -8,7 +8,7 @@
 ## Status atual
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
-- **Fase:** Etapa 3 ✅ concluída (2026-12-20). Próxima: Etapa 4 (conectar o app ao banco).
+- **Fase:** Etapa 4 ✅ concluída (2026-12-20). Próxima: Etapa 5 (cadastro, login e perfil). Testar no iPhone pelo Expo Go antes (o `.env` precisa existir no PC que roda o `npx expo start`).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
@@ -69,7 +69,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 | 1 | Criar o app Expo e rodar no celular; estrutura de pastas | projeto JS/TS, arquivos, componentes | Plan, revisão | ✅ Concluída (2026-10-18) |
 | 2 | Navegação e telas com dados falsos (Feed, Local, Perfil) | componentes, props, estado, listas | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 3 | Banco de dados: projeto Supabase, tabela de locais, seed | banco relacional, tabelas, SQL, migrações, RLS | Plan, segurança, revisão | ✅ Concluída (2026-12-20) |
-| 4 | Conectar o app ao banco: listar locais reais | API, HTTP, requisição, async/await, variáveis de ambiente | Plan, testes, revisão | ⏳ Pendente |
+| 4 | Conectar o app ao banco: listar locais reais | API, HTTP, requisição, async/await, variáveis de ambiente | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 5 | Cadastro, login e perfil | autenticação, sessão, tokens, RLS por usuário | Plan, segurança, testes, revisão | ⏳ Pendente |
 | 6 | Postar "tá rolando" + expiração + feed ranqueado | relacionamentos (chave estrangeira), datas, consultas com filtro | Plan, segurança, testes, revisão | ⏳ Pendente |
 | 7 | Check-in com geolocalização (validação no servidor) | permissões, cálculo de distância, função no banco, privacidade | Plan, segurança, testes, revisão | ⏳ Pendente |
@@ -88,6 +88,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 
 - **Etapa 2 — Telas com dados falsos (2026-12-20):** navegação com abas (Agora/Perfil) e tela do local; tipos, constantes, lógica pura (`posts`, `ranking`, `format`), mocks de BH, services com atraso simulado; feed ranqueado (FlatList + VenueCard + VibeIndicator), tela do local com posts ativos, perfil com pontos/nível/streak e títulos (secretos aparecem como "???").
 - **Etapa 3 — Banco (2026-12-20):** projeto Supabase criado; tabela `venues` (uuid, enum de categoria, checks de lat/long, `unique(name, address)`); RLS com leitura pública e nenhuma escrita pelo app; seed com os 8 locais fictícios de BH.
+- **Etapa 4 — App lê o banco (2026-12-20):** `@supabase/supabase-js` instalado; cliente em `src/lib/supabase.ts` (lê o `.env`); `services/venues.ts` busca os locais no Supabase; posts seguem falsos até a Etapa 6, ligados aos ids reais pelo nome do local; telas de feed e local ganharam estado de erro ("Não deu para carregar"); id inválido na URL vira "Local não encontrado" sem consultar o banco.
 
 ### Funcionalidades implementadas
 - Tela de boas-vindas "Qual a Boa 🍻" (fundo roxo, título e subtítulo), rodando no iPhone via Expo Go.
@@ -98,6 +99,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 
 - Etapa 2: `npm test` 4 suítes / 28 testes ✅; `npx tsc --noEmit` sem erros ✅ (foi preciso `"types": ["jest", "node"]` no tsconfig e regenerar `.expo/types` com `expo start`); versão web conferida no navegador: feed, local e perfil sem erros no console ✅. **Falta testar no iPhone.**
 - Etapa 3: como `anon`, `select` devolve 8 locais ✅, `insert` barrado pela RLS ✅, `update` afeta 0 linhas ✅; advisor de segurança do Supabase sem apontamentos ✅.
+- Etapa 4: `npx tsc --noEmit` ✅; `npm test` 5 suítes / 32 testes ✅ (novo `venues-service.test.ts` com Supabase simulado); web: feed carrega os 8 locais do banco, tela do local abre pelo uuid real, `/venue/v1` mostra "não encontrado" ✅. **Falta testar no iPhone.**
 
 ### Conceitos já aprendidos
 - **Etapa 0:** terminal e comandos (`cd`, aspas em caminhos com espaço); Git (repositório, `git init`, `git status`, `git add`, `git commit`, Conventional Commits); `.gitignore` e por que segredos não vão para o Git; GitHub (remote, `origin`, `git remote add/set-url/-v`, `git push -u`, diferença entre push e pull); ler mensagens de erro; diferença entre warning e error (avisos LF/CRLF são inofensivos).

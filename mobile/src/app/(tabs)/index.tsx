@@ -21,27 +21,55 @@ export default function FeedScreen() {
   const [ranking, setRanking] = useState<VenueRanking[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  // Busca os dados; se a internet/banco falhar, mostra a tela de erro
+  // em vez de ficar carregando para sempre.
+  async function load() {
+    try {
+      setRanking(await loadRanking());
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
+  }
 
   // Roda uma vez quando a tela aparece ([] = sem dependências).
   useEffect(() => {
-    loadRanking().then((result) => {
-      setRanking(result);
-      setIsLoading(false);
-    });
+    load().finally(() => setIsLoading(false));
   }, []);
 
   // Puxar a lista para baixo → recarrega.
   async function handleRefresh() {
     setIsRefreshing(true);
-    const result = await loadRanking();
-    setRanking(result);
+    await load();
     setIsRefreshing(false);
+  }
+
+  async function handleRetry() {
+    setIsLoading(true);
+    await load();
+    setIsLoading(false);
   }
 
   if (isLoading) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.accent} />
+      </View>
+    );
+  }
+
+  if (hasError) {
+    return (
+      <View style={styles.center}>
+        <EmptyState
+          emoji="📡"
+          title="Não deu para carregar"
+          message="Confira sua internet e tente de novo."
+          actionLabel="Tentar de novo"
+          onAction={handleRetry}
+        />
       </View>
     );
   }

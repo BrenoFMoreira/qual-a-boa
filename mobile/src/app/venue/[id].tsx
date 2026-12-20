@@ -18,6 +18,7 @@ import type { Post, Venue } from "@/types/models";
 type ScreenState =
   | { status: "loading" }
   | { status: "not-found" }
+  | { status: "error" }
   | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date };
 
 export default function VenueScreen() {
@@ -34,7 +35,7 @@ export default function VenueScreen() {
       }
       const loadedAt = new Date();
       setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt });
-    });
+    }).catch(() => setState({ status: "error" }));
   }, [id]);
 
   function goBack() {
@@ -47,6 +48,21 @@ export default function VenueScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: "Carregando..." }} />
         <ActivityIndicator size="large" color={colors.accent} />
+      </View>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <View style={styles.center}>
+        <Stack.Screen options={{ title: "Erro" }} />
+        <EmptyState
+          emoji="📡"
+          title="Não deu para carregar"
+          message="Confira sua internet e tente de novo."
+          actionLabel="Voltar"
+          onAction={goBack}
+        />
       </View>
     );
   }
