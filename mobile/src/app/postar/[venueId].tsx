@@ -1,11 +1,12 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { VIBE_LABELS } from "@/constants/labels";
 import { COMMENT_MAX_LENGTH, POST_DURATION_HOURS } from "@/constants/rules";
 import { colors } from "@/constants/theme";
+import { getCurrentCoordinates } from "@/services/location";
 import { createPost } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
 import type { VibeLevel } from "@/types/models";
@@ -22,6 +23,8 @@ export default function CreatePostScreen() {
   const [comment, setComment] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [step, setStep] = useState<"idle" | "locating" | "posting">("idle");
+  const [permissionDenied, setPermissionDenied] = useState(false);
 
   useEffect(() => {
     fetchVenueById(venueId)
@@ -31,10 +34,27 @@ export default function CreatePostScreen() {
 
   async function handleSubmit() {
     if (vibe === null) return setError("Escolha como está o clima.");
+    setError(null);
+    setPermissionDenied(false);
     setIsSubmitting(true);
-    const result = await createPost(venueId, vibe, comment);
-    setIsSubmitting(false);
-    if (!result.ok) return setError(result.error);
+    try {
+      // 1) Localização agora (só agora). 2) O servidor confere os 100 m.
+      setStep("locating");
+      const location = await getCurrentCoordinates();
+      if (!location.ok) {
+        if (location.reason === "denied") {
+          setPermissionDenied(true);
+          return setError("Para postar, o app precisa ver sua localização (só neste momento; ela não é salva).");
+        }
+        return setError("Não deu para pegar sua localização. Confira se o GPS está ligado.");
+      }
+      setStep("posting");
+      const result = await createPost(venueId, vibe, comment, location.coords);
+      if (!result.ok) return setError(result.error);
+    } finally {
+      setIsSubmitting(false);
+      setStep("idle");
+    }
     router.back(); // a tela do local recarrega sozinha ao voltar
   }
 
@@ -82,8 +102,20 @@ export default function CreatePostScreen() {
 
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
+        {permissionDenied ? (
+          <Text style={styles.settingsLink} onPress={() => Linking.openSettings()} accessibilityRole="link">
+            Abrir os Ajustes para liberar a localização
+          </Text>
+        ) : null}
+
         <PrimaryButton label="Postar" onPress={handleSubmit} loading={isSubmitting} />
-        <Text style={styles.hint}>{`Seu post some sozinho em ${POST_DURATION_HOURS} horas.`}</Text>
+        <Text style={styles.hint}>
+          {step === "locating"
+            ? "Conferindo se você está no local…"
+            : step === "posting"
+              ? "Postando…"
+              : `Você precisa estar a até 100 m do local. Seu post some sozinho em ${POST_DURATION_HOURS} horas.`}
+        </Text>
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -122,5 +154,6 @@ const styles = StyleSheet.create({
   },
   counter: { marginTop: 4, marginBottom: 16, fontSize: 12, color: colors.muted, textAlign: "right" },
   error: { marginBottom: 14, fontSize: 14, color: colors.danger, textAlign: "center" },
+  settingsLink: { marginBottom: 14, fontSize: 14, color: colors.accent, textAlign: "center", textDecorationLine: "underline" },
   hint: { marginTop: 12, fontSize: 13, color: colors.muted, textAlign: "center" },
 });

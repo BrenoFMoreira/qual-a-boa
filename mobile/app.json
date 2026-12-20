@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Qual a Boa usa sua localização só na hora de postar, para confirmar que você está no local. Ela não é salva."
+        }
       ]
     ],
     "experiments": {

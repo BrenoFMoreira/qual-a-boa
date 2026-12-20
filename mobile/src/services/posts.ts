@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { Coordinates } from "@/services/location";
 import type { Post, VibeLevel } from "@/types/models";
 
 // Posts "tá rolando" do banco. Criar post é SEMPRE pela função
@@ -49,6 +50,9 @@ export type CreatePostResult = { ok: true } | { ok: false; error: string };
 
 /** Traduz os erros da função create_post para português. */
 export function translatePostError(message: string): string {
+  const tooFar = message.match(/TOO_FAR:(\d+)/);
+  if (tooFar) return `Você está a ${formatDistance(Number(tooFar[1]))} daqui. Só dá para postar a até 100 m do local.`;
+  if (message.includes("INVALID_LOCATION")) return "Não deu para confirmar sua localização. Tente de novo.";
   if (message.includes("POST_LIMIT_REACHED")) return "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!";
   if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";
   if (message.includes("VENUE_NOT_FOUND")) return "Esse local não existe mais.";
@@ -57,10 +61,23 @@ export function translatePostError(message: string): string {
   return "Não deu para postar. Tente de novo.";
 }
 
-export async function createPost(venueId: string, vibe: VibeLevel, comment: string): Promise<CreatePostResult> {
+/** 850 → "850 m"; 2300 → "2,3 km". */
+export function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1).replace(".", ",")} km`;
+}
+
+export async function createPost(
+  venueId: string,
+  vibe: VibeLevel,
+  comment: string,
+  coords: Coordinates,
+): Promise<CreatePostResult> {
   const { error } = await supabase.rpc("create_post", {
     p_venue_id: venueId,
     p_vibe: vibe,
+    p_latitude: coords.latitude,
+    p_longitude: coords.longitude,
     p_comment: comment.trim() === "" ? null : comment.trim(),
   });
   if (error) return { ok: false, error: translatePostError(error.message) };

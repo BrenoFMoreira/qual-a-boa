@@ -1,4 +1,6 @@
-import { createPost, toPost, translatePostError } from "@/services/posts";
+import { createPost, formatDistance, toPost, translatePostError } from "@/services/posts";
+
+const HERE = { latitude: -19.9389, longitude: -43.9346 };
 
 const mockRpc = jest.fn();
 jest.mock("@/lib/supabase", () => ({
@@ -35,19 +37,19 @@ describe("toPost", () => {
 describe("createPost", () => {
   it("chama a função do servidor com comentário aparado", async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null });
-    expect(await createPost("v1", 2, "  Lotado!  ")).toEqual({ ok: true });
-    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 2, p_comment: "Lotado!" });
+    expect(await createPost("v1", 2, "  Lotado!  ", HERE)).toEqual({ ok: true });
+    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 2, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: "Lotado!" });
   });
 
   it("comentário vazio vai como null", async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null });
-    await createPost("v1", 1, "   ");
-    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 1, p_comment: null });
+    await createPost("v1", 1, "   ", HERE);
+    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 1, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: null });
   });
 
   it("traduz o limite de 2 posts", async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: "POST_LIMIT_REACHED" } });
-    expect(await createPost("v1", 3, "")).toEqual({
+    expect(await createPost("v1", 3, "", HERE)).toEqual({
       ok: false,
       error: "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!",
     });
@@ -57,10 +59,24 @@ describe("createPost", () => {
 describe("translatePostError", () => {
   it.each([
     ["NOT_AUTHENTICATED", "Sua sessão expirou. Entre de novo."],
+    ["TOO_FAR:156", "Você está a 156 m daqui. Só dá para postar a até 100 m do local."],
+    ["TOO_FAR:2340", "Você está a 2,3 km daqui. Só dá para postar a até 100 m do local."],
+    ["INVALID_LOCATION", "Não deu para confirmar sua localização. Tente de novo."],
     ["VENUE_NOT_FOUND", "Esse local não existe mais."],
     ["TypeError: Failed to fetch", "Sem conexão. Confira sua internet."],
     ["outra coisa", "Não deu para postar. Tente de novo."],
   ])("%p", (message, expected) => {
     expect(translatePostError(message)).toBe(expected);
+  });
+});
+
+describe("formatDistance", () => {
+  it.each([
+    [80, "80 m"],
+    [999, "999 m"],
+    [1000, "1,0 km"],
+    [12345, "12,3 km"],
+  ])("%p → %p", (meters, expected) => {
+    expect(formatDistance(meters)).toBe(expected);
   });
 });
