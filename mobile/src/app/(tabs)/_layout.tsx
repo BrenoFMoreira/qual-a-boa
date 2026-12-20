@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { colors } from "@/constants/theme";
 
 // Layout das abas. Cada <Tabs.Screen name="..."> aponta para um arquivo
-// desta pasta: "index" → index.tsx, "perfil" → perfil.tsx.
+// desta pasta: "index" → index.tsx, "mapa" → mapa.tsx, "perfil" → perfil.tsx.
 export default function TabsLayout() {
   return (
     <Tabs
@@ -27,6 +27,19 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <SymbolView
               name={{ ios: "flame.fill", android: "local_fire_department", web: "local_fire_department" }}
+              tintColor={color}
+              size={size}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="mapa"
+        options={{
+          title: "Mapa",
+          tabBarIcon: ({ color, size }) => (
+            <SymbolView
+              name={{ ios: "map.fill", android: "map", web: "map" }}
               tintColor={color}
               size={size}
             />
