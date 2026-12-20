@@ -43,3 +43,4 @@
 - Categorias de local: bar, balada, boteco, pub/cervejaria e casa de shows (pub e show acrescentadas em 2026-12-20).
 - Título "Rainha baladeira": check-in em **5 lugares diferentes de qualquer categoria** (decidido em 2026-12-20; antes era "5 baladas"). Os posts já feitos contam.
 - Locais mostram horário de funcionamento e Instagram; aviso "Fecha em X min" quando falta até 1 hora (pedido em 2026-12-20). Nunca inventar @ de Instagram para locais fictícios.
+- Cadastro sem confirmação de e-mail: a conta entra direto (decidido em 2026-12-20).
