@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, FlatList, Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EmptyState } from "@/components/EmptyState";
 import { OpeningStatusText } from "@/components/OpeningStatusText";
@@ -11,6 +11,7 @@ import { CATEGORY_LABELS } from "@/constants/labels";
 import { POST_DURATION_HOURS } from "@/constants/rules";
 import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
+import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/lib/directions";
 import { getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
@@ -45,6 +46,20 @@ export default function VenueScreen() {
         .catch(() => setState({ status: "error" }));
     }, [id]),
   );
+
+  // "Como chegar": escolhe o app de mapa e abre a rota até o local.
+  function openDirections(venue: Venue) {
+    const open = (app: DirectionsApp) => Linking.openURL(getDirectionsUrl(app, venue));
+    if (Platform.OS === "web") {
+      open("google"); // no navegador não há menu de opções
+      return;
+    }
+    const apps: DirectionsApp[] = Platform.OS === "ios" ? ["waze", "apple", "google"] : ["waze", "google"];
+    Alert.alert("Como chegar", `Abrir a rota até ${venue.name} no:`, [
+      ...apps.map((app) => ({ text: DIRECTIONS_APP_LABELS[app], onPress: () => open(app) })),
+      { text: "Cancelar", style: "cancel" as const },
+    ]);
+  }
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -106,6 +121,16 @@ export default function VenueScreen() {
             <Text style={styles.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
             <Text style={styles.address}>{`📍 ${venue.address}`}</Text>
             <OpeningStatusText hours={venue.hours} now={loadedAt} style={styles.opening} />
+            <View style={styles.linksRow}>
+              <Pressable
+                onPress={() => openDirections(venue)}
+                accessibilityRole="button"
+                accessibilityLabel={`Como chegar em ${venue.name}`}
+                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+              >
+                <Text style={styles.chipText}>🧭 Como chegar</Text>
+              </Pressable>
+            </View>
             {venue.instagram ? (
               <Pressable
                 onPress={() => Linking.openURL(`https://www.instagram.com/${venue.instagram}/`)}
@@ -161,6 +186,14 @@ const styles = StyleSheet.create({
   meta: { marginTop: 4, fontSize: 14, color: colors.accent },
   address: { marginTop: 4, fontSize: 14, color: colors.muted },
   opening: { marginTop: 10, fontSize: 15 },
+  linksRow: { marginTop: 12, flexDirection: "row", gap: 8 },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: colors.accent,
+  },
+  chipText: { fontSize: 14, fontWeight: "bold", color: colors.background },
   instagram: {
     marginTop: 12,
     alignSelf: "flex-start",
