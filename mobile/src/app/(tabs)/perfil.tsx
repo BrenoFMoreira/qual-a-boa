@@ -7,17 +7,31 @@ import { PrimaryButton } from "@/components/PrimaryButton";
 import { colors } from "@/constants/theme";
 import { signOut } from "@/services/auth";
 import { getLevelProgress } from "@/lib/levels";
-import { fetchLevels, fetchMyProfile, fetchTitles } from "@/services/profile";
+import { fetchLevels, fetchMyProfile, fetchTitles, selectTitle } from "@/services/profile";
 import type { LevelInfo, Profile, Title } from "@/types/models";
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [titles, setTitles] = useState<Title[]>([]);
   const [levels, setLevels] = useState<LevelInfo[]>([]);
-  // Título escolhido: só na memória por enquanto (salvar no banco = Etapa 9).
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
   const [hasError, setHasError] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [titleError, setTitleError] = useState<string | null>(null);
+
+  // Toca no título: passa a exibir; toca de novo no que está exibindo: tira.
+  // Atualiza a tela na hora e desfaz se o servidor recusar.
+  async function handleSelectTitle(titleId: string) {
+    const previous = selectedTitleId;
+    const next = previous === titleId ? null : titleId;
+    setSelectedTitleId(next);
+    setTitleError(null);
+    const result = await selectTitle(next);
+    if (!result.ok) {
+      setSelectedTitleId(previous);
+      setTitleError(result.error);
+    }
+  }
 
   async function load() {
     try {
@@ -102,7 +116,8 @@ export default function ProfileScreen() {
       </View>
 
       <Text style={styles.sectionTitle}>Seus títulos</Text>
-      <Text style={styles.sectionHint}>Toque num título desbloqueado para exibi-lo no perfil.</Text>
+      <Text style={styles.sectionHint}>Toque num título desbloqueado para exibi-lo no perfil (toque de novo para tirar).</Text>
+      {titleError ? <Text style={styles.titleError} accessibilityRole="alert">{titleError}</Text> : null}
 
       {titles.map((title) => {
         const isUnlocked = profile.unlockedTitleIds.includes(title.id);
@@ -117,7 +132,7 @@ export default function ProfileScreen() {
           <Pressable
             key={title.id}
             disabled={!isUnlocked}
-            onPress={() => setSelectedTitleId(title.id)}
+            onPress={() => handleSelectTitle(title.id)}
             accessibilityRole="button"
             accessibilityState={{ selected: isSelected, disabled: !isUnlocked }}
             style={[styles.titleRow, isSelected && styles.titleRowSelected, !isUnlocked && styles.titleRowLocked]}
@@ -130,6 +145,8 @@ export default function ProfileScreen() {
           </Pressable>
         );
       })}
+
+      <Text style={styles.secretHint}>🤫 Existem títulos secretos. Continue explorando a noite para descobrir.</Text>
 
       <View style={styles.signOut}>
         <PrimaryButton label="Sair da conta" variant="outline" onPress={handleSignOut} loading={isSigningOut} />
@@ -151,6 +168,8 @@ function StatBox({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   signOut: { marginTop: 24 },
+  secretHint: { marginTop: 6, fontSize: 13, color: colors.muted, textAlign: "center" },
+  titleError: { marginBottom: 10, fontSize: 14, color: colors.danger },
   content: { padding: 16, paddingBottom: 32 },
   header: { alignItems: "center", marginBottom: 20 },
   avatar: { fontSize: 56 },

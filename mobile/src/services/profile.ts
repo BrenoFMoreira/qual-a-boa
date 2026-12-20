@@ -1,15 +1,15 @@
-import { MOCK_TITLES } from "@/data/mock-profile";
 import { supabase } from "@/lib/supabase";
 import type { LevelInfo, Profile, Title } from "@/types/models";
 
-/** Linha da tabela profiles (snake_case). */
+/** Linha de profiles + campo calculado current_streak + títulos desbloqueados. */
 type ProfileRow = {
   id: string;
   username: string;
   points: number;
   level: number;
-  streak_weeks: number;
+  current_streak: number;
   selected_title_id: string | null;
+  user_titles: { title_id: string }[] | null;
 };
 
 export function toProfile(row: ProfileRow): Profile {
@@ -18,9 +18,9 @@ export function toProfile(row: ProfileRow): Profile {
     username: row.username,
     points: row.points,
     level: row.level,
-    streakWeeks: row.streak_weeks,
+    streakWeeks: row.current_streak, // já considera streak quebrada (0)
     selectedTitleId: row.selected_title_id,
-    unlockedTitleIds: [], // desbloqueios entram na Etapa 9
+    unlockedTitleIds: (row.user_titles ?? []).map((item) => item.title_id),
   };
 }
 
@@ -32,16 +32,32 @@ export async function fetchMyProfile(): Promise<Profile> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, points, level, streak_weeks, selected_title_id")
+    .select("id, username, points, level, current_streak, selected_title_id, user_titles(title_id)")
     .eq("id", userId)
     .single();
   if (error) throw new Error(`Erro ao carregar o perfil: ${error.message}`);
-  return toProfile(data as ProfileRow);
+  return toProfile(data as unknown as ProfileRow);
 }
 
-/** Catálogo de títulos: ainda local (vai para o banco na Etapa 9). */
+/**
+ * Catálogo de títulos (configurável no banco). Títulos secretos só vêm
+ * depois de desbloqueados: o banco esconde os outros (RLS).
+ */
 export async function fetchTitles(): Promise<Title[]> {
-  return MOCK_TITLES;
+  const { data, error } = await supabase
+    .from("titles")
+    .select("id, name, description, secret")
+    .order("sort_order");
+  if (error) throw new Error(`Erro ao carregar títulos: ${error.message}`);
+  return data as Title[];
+}
+
+/** Escolhe o título exibido (null = nenhum). O servidor confere o desbloqueio. */
+export async function selectTitle(titleId: string | null): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { error } = await supabase.rpc("select_title", { p_title_id: titleId });
+  if (!error) return { ok: true };
+  if (error.message.includes("TITLE_LOCKED")) return { ok: false, error: "Esse título ainda está bloqueado." };
+  return { ok: false, error: "Não deu para trocar o título. Tente de novo." };
 }
 
 /** Escada de níveis (configurável no banco). */
