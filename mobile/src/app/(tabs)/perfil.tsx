@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
+import { EmptyState } from "@/components/EmptyState";
+import { PrimaryButton } from "@/components/PrimaryButton";
 import { colors } from "@/constants/theme";
+import { signOut } from "@/services/auth";
 import { fetchMyProfile, fetchTitles } from "@/services/profile";
 import type { Profile, Title } from "@/types/models";
 
@@ -10,14 +13,39 @@ export default function ProfileScreen() {
   const [titles, setTitles] = useState<Title[]>([]);
   // Título escolhido: só na memória por enquanto (salvar no banco = Etapa 9).
   const [selectedTitleId, setSelectedTitleId] = useState<string | null>(null);
+  const [hasError, setHasError] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
-  useEffect(() => {
-    Promise.all([fetchMyProfile(), fetchTitles()]).then(([loadedProfile, loadedTitles]) => {
+  async function load() {
+    try {
+      const [loadedProfile, loadedTitles] = await Promise.all([fetchMyProfile(), fetchTitles()]);
       setProfile(loadedProfile);
       setTitles(loadedTitles);
       setSelectedTitleId(loadedProfile.selectedTitleId);
-    });
+      setHasError(false);
+    } catch {
+      setHasError(true);
+    }
+  }
+
+  useEffect(() => {
+    load();
   }, []);
+
+  // Sair: a sessão some e o layout raiz leva para o login sozinho.
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    await signOut();
+  }
+
+  if (hasError) {
+    return (
+      <View style={styles.center}>
+        <EmptyState emoji="📡" title="Não deu para carregar o perfil" message="Confira sua internet." actionLabel="Tentar de novo" onAction={load} />
+        <PrimaryButton label="Sair da conta" variant="outline" onPress={handleSignOut} loading={isSigningOut} />
+      </View>
+    );
+  }
 
   if (profile === null) {
     return (
@@ -74,6 +102,10 @@ export default function ProfileScreen() {
           </Pressable>
         );
       })}
+
+      <View style={styles.signOut}>
+        <PrimaryButton label="Sair da conta" variant="outline" onPress={handleSignOut} loading={isSigningOut} />
+      </View>
     </ScrollView>
   );
 }
@@ -89,7 +121,8 @@ function StatBox({ label, value }: { label: string; value: string }) {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
+  signOut: { marginTop: 24 },
   content: { padding: 16, paddingBottom: 32 },
   header: { alignItems: "center", marginBottom: 20 },
   avatar: { fontSize: 56 },

@@ -8,4 +8,5 @@ export const colors = {
   accent: "#c9b8ff", // lilás (destaques)
   muted: "#a0a0a0", // textos secundários
   highlight: "#10cf20", // verde escolhido para a dica da tela inicial
+  danger: "#ff6b81", // erros
 } as const;

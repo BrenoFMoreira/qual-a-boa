@@ -8,7 +8,7 @@
 ## Status atual
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
-- **Fase:** Etapa 4 ✅ concluída (2026-12-20). Próxima: Etapa 5 (cadastro, login e perfil). Testar no iPhone pelo Expo Go antes (o `.env` precisa existir no PC que roda o `npx expo start`).
+- **Fase:** Etapa 5 ✅ concluída (2026-12-20). Próxima: Etapa 6 (postar "tá rolando" + expiração + feed ranqueado com posts reais). Antes: usuário testar cadastro/login no iPhone.
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
@@ -70,7 +70,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 | 2 | Navegação e telas com dados falsos (Feed, Local, Perfil) | componentes, props, estado, listas | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
 | 3 | Banco de dados: projeto Supabase, tabela de locais, seed | banco relacional, tabelas, SQL, migrações, RLS | Plan, segurança, revisão | ✅ Concluída (2026-12-20) |
 | 4 | Conectar o app ao banco: listar locais reais | API, HTTP, requisição, async/await, variáveis de ambiente | Plan, testes, revisão | ✅ Concluída (2026-12-20) |
-| 5 | Cadastro, login e perfil | autenticação, sessão, tokens, RLS por usuário | Plan, segurança, testes, revisão | ⏳ Pendente |
+| 5 | Cadastro, login e perfil | autenticação, sessão, tokens, RLS por usuário | Plan, segurança, testes, revisão | ✅ Concluída (2026-12-20) |
 | 6 | Postar "tá rolando" + expiração + feed ranqueado | relacionamentos (chave estrangeira), datas, consultas com filtro | Plan, segurança, testes, revisão | ⏳ Pendente |
 | 7 | Check-in com geolocalização (validação no servidor) | permissões, cálculo de distância, função no banco, privacidade | Plan, segurança, testes, revisão | ⏳ Pendente |
 | 8 | Gamificação I: pontos e níveis | regras de negócio no servidor, triggers | Plan, testes, revisão | ⏳ Pendente |
@@ -89,6 +89,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - **Etapa 2 — Telas com dados falsos (2026-12-20):** navegação com abas (Agora/Perfil) e tela do local; tipos, constantes, lógica pura (`posts`, `ranking`, `format`), mocks de BH, services com atraso simulado; feed ranqueado (FlatList + VenueCard + VibeIndicator), tela do local com posts ativos, perfil com pontos/nível/streak e títulos (secretos aparecem como "???").
 - **Etapa 3 — Banco (2026-12-20):** projeto Supabase criado; tabela `venues` (uuid, enum de categoria, checks de lat/long, `unique(name, address)`); RLS com leitura pública e nenhuma escrita pelo app; seed com os 8 locais fictícios de BH.
 - **Etapa 4 — App lê o banco (2026-12-20):** `@supabase/supabase-js` instalado; cliente em `src/lib/supabase.ts` (lê o `.env`); `services/venues.ts` busca os locais no Supabase; posts seguem falsos até a Etapa 6, ligados aos ids reais pelo nome do local; telas de feed e local ganharam estado de erro ("Não deu para carregar"); id inválido na URL vira "Local não encontrado" sem consultar o banco.
+- **Etapa 5 — Contas (2026-12-20):** tabela `profiles` criada por trigger no cadastro (nome vem de `options.data.username`); RLS: leitura pública, cada um edita só o próprio perfil e só `username`/`selected_title_id` (pontos/nível/streak só pelo servidor); função `is_username_available`. App: sessão salva no aparelho (AsyncStorage), `AuthContext`, rotas protegidas com `Stack.Protected` (sem login → `/login`), telas Entrar e Criar conta com validação e erros em português, perfil lido do banco e botão "Sair da conta". Confirmação de e-mail está LIGADA (padrão do Supabase): após o cadastro, o app pede para confirmar pelo link do e-mail.
 
 ### Funcionalidades implementadas
 - Tela de boas-vindas "Qual a Boa 🍻" (fundo roxo, título e subtítulo), rodando no iPhone via Expo Go.
@@ -100,6 +101,7 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - Etapa 2: `npm test` 4 suítes / 28 testes ✅; `npx tsc --noEmit` sem erros ✅ (foi preciso `"types": ["jest", "node"]` no tsconfig e regenerar `.expo/types` com `expo start`); versão web conferida no navegador: feed, local e perfil sem erros no console ✅. **Falta testar no iPhone.**
 - Etapa 3: como `anon`, `select` devolve 8 locais ✅, `insert` barrado pela RLS ✅, `update` afeta 0 linhas ✅; advisor de segurança do Supabase sem apontamentos ✅.
 - Etapa 4: `npx tsc --noEmit` ✅; `npm test` 5 suítes / 32 testes ✅ (novo `venues-service.test.ts` com Supabase simulado); web: feed carrega os 8 locais do banco, tela do local abre pelo uuid real, `/venue/v1` mostra "não encontrado" ✅. **Falta testar no iPhone.**
+- Etapa 5: no banco (com rollback) — trigger cria perfil ✅, nome inválido barrado ✅, usuário não edita os próprios pontos ✅ nem o perfil alheio ✅, edita o próprio título ✅, `is_username_available` ✅; advisor de segurança limpo ✅; `/security-review` sem achados ✅. App: `tsc` ✅, `npm test` 7 suítes / 60 testes ✅; web: sem login cai em `/login`, `/perfil` redireciona ✅, validação do cadastro mostra os 3 erros sem chamar o servidor ✅. **Cadastro/login reais não testados pelo Claude** (não digita credenciais em serviço externo): testar no iPhone.
 
 ### Conceitos já aprendidos
 - **Etapa 0:** terminal e comandos (`cd`, aspas em caminhos com espaço); Git (repositório, `git init`, `git status`, `git add`, `git commit`, Conventional Commits); `.gitignore` e por que segredos não vão para o Git; GitHub (remote, `origin`, `git remote add/set-url/-v`, `git push -u`, diferença entre push e pull); ler mensagens de erro; diferença entre warning e error (avisos LF/CRLF são inofensivos).
@@ -107,6 +109,8 @@ Alternativas consideradas: Flutter + Firebase; Kotlin/Swift nativos + backend pr
 - **Etapa 1:** npx; create-expo-app e templates; SDK e compatibilidade com o Expo Go; dependências (`package.json`, `package-lock.json`, `node_modules`); por que não rodar `npm audit fix --force`; scripts do npm (`npm run`); Metro e Fast Refresh; reload (`r`) e `--clear`; estrutura de um componente (import, função, return com JSX, StyleSheet); `View`, `Text`, `StatusBar`; cores hexadecimais; expo-router (arquivo = tela) e `Stack`; diferença entre menu do editor e comando do terminal; `tsc --noEmit` e `expo-doctor`.
 
 ### Problemas conhecidos / observações
+- ⚠️ Etapa 9: `selected_title_id` aceita qualquer texto hoje (aviso do `/security-review`, impacto só cosmético agora). Ao criar as tabelas de títulos, trocar a escolha por uma RPC que confere se o título está desbloqueado (ou trigger + FK) e tirar o `grant update` dessa coluna.
+- O link de confirmação de e-mail redireciona para a "Site URL" do Supabase (padrão `localhost:3000`), que não abre no celular; a conta fica confirmada mesmo assim. Ajustar em Authentication > URL Configuration se incomodar. O SMTP grátis do Supabase manda poucos e-mails por hora.
 - Os agentes do ECC (planejamento, revisão, testes, segurança) **não foram encontrados** nesta sessão. Substitutos disponíveis: agente `Plan` (planejamento), `/code-review` (revisão), `/security-review` (segurança); testes serão escritos diretamente.
 - Limitação conhecida (MVP): a localização vem do celular e pode ser falsificada por apps de GPS falso. Aceitável para portfólio; registrar no README.
 - Erros resolvidos na Etapa 0 (para referência): remote cadastrado com o link de exemplo (`SEU-USUARIO`), corrigido com `git remote set-url`; `Repository not found` porque o repositório ainda não tinha sido criado no site.
