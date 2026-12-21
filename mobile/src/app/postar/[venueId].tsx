@@ -6,12 +6,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { HeatBar } from "@/components/HeatBar";
 import { Icon } from "@/components/Icon";
+import { PhotoField } from "@/components/PhotoField";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { VIBE_LABELS } from "@/constants/labels";
 import { CHECKIN_RADIUS_M, COMMENT_MAX_LENGTH, POST_DURATION_MS } from "@/constants/rules";
 import { colors, radius, type } from "@/constants/theme";
 import { formatBhClock } from "@/lib/hours";
 import { getCurrentCoordinates, type LocationResult } from "@/services/location";
+import type { Photo } from "@/services/photos";
 import { createPost } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
 import type { VibeLevel } from "@/types/models";
@@ -30,6 +32,7 @@ export default function CreatePostScreen() {
   const [venueName, setVenueName] = useState<string | null>(null);
   const [vibe, setVibe] = useState<VibeLevel | null>(null);
   const [comment, setComment] = useState("");
+  const [photo, setPhoto] = useState<Photo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [step, setStep] = useState<"idle" | "locating" | "posting">("idle");
@@ -75,7 +78,7 @@ export default function CreatePostScreen() {
         return setError("Não deu para pegar sua localização. Confira se o GPS está ligado.");
       }
       setStep("posting");
-      const result = await createPost(venueId, vibe, comment, location.coords);
+      const result = await createPost(venueId, vibe, comment, location.coords, photo);
       if (!result.ok) return setError(result.error);
     } finally {
       setIsSubmitting(false);
@@ -126,6 +129,10 @@ export default function CreatePostScreen() {
             );
           })}
         </View>
+
+        <Text style={[type.heading, styles.question]}>Mostra como tá <Text style={type.meta}>(opcional)</Text></Text>
+        <PhotoField photo={photo} onChange={setPhoto} disabled={isSubmitting} />
+        <Text style={styles.photoHint}>A foto vira um story na página do local e some junto com o post.</Text>
 
         <Text style={[type.heading, styles.question]}>Conta mais <Text style={type.meta}>(opcional)</Text></Text>
         <TextInput
@@ -187,6 +194,7 @@ const styles = StyleSheet.create({
   vibeSelected: { borderColor: colors.accent, backgroundColor: colors.surfaceHigh },
   vibeLabel: { fontSize: 15, fontWeight: "500", color: colors.soft },
   vibeLabelSelected: { color: colors.text },
+  photoHint: { marginTop: 8, fontSize: 13, color: colors.muted },
   input: {
     minHeight: 100,
     padding: 14,

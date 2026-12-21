@@ -12,7 +12,7 @@ export type StoryResult = { ok: true } | { ok: false; error: string };
 
 /** Junta os dois tipos. Primeiro os da casa, depois os das pessoas (do mais novo ao mais antigo). */
 export function buildStories(house: HouseStoryRow[], posts: Post[], urls: Map<string, string>, myId: string | null): Story[] {
-  type Draft = Omit<Story, "photoUrl"> & { photoUrl: string | undefined };
+  type Draft = Omit<Story, "photoUrl" | "photoPath"> & { photoUrl: string | undefined; photoPath: string | null };
   const fromHouse = house.map((row): Draft => ({
     id: row.id,
     kind: "house",
@@ -20,6 +20,7 @@ export function buildStories(house: HouseStoryRow[], posts: Post[], urls: Map<st
     vibe: null,
     text: row.caption,
     photoUrl: urls.get(row.photo_path),
+    photoPath: row.photo_path,
     createdAt: row.created_at,
     isMine: row.user_id === myId,
   }));
@@ -30,6 +31,7 @@ export function buildStories(house: HouseStoryRow[], posts: Post[], urls: Map<st
     vibe: post.vibe,
     text: post.comment,
     photoUrl: post.photoPath ? urls.get(post.photoPath) : undefined,
+    photoPath: post.photoPath,
     createdAt: post.createdAt,
     isMine: post.userId === myId,
   }));
@@ -94,7 +96,9 @@ function storyParam(story: Story) {
 
 export async function deleteStory(story: Story): Promise<StoryResult> {
   const { error } = await supabase.rpc("delete_story", storyParam(story));
-  return error ? { ok: false, error: translateStoryError(error.message) } : { ok: true };
+  if (error) return { ok: false, error: translateStoryError(error.message) };
+  await discardStoryPhoto(story.photoPath); // apagou o story: o arquivo da foto vai junto
+  return { ok: true };
 }
 
 export async function reportStory(story: Story): Promise<StoryResult> {

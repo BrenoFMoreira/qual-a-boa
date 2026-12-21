@@ -7,6 +7,8 @@ import type { VenueRanking } from "@/lib/ranking";
 
 export type VenueMapProps = {
   rankings: VenueRanking[];
+  /** Locais com story da casa no ar. */
+  storyVenueIds?: ReadonlySet<string>;
   /** Tocou num marcador (id) ou no mapa vazio (null). */
   onSelectVenue: (venueId: string | null) => void;
   /** Espaço que o topo e a gaveta ocupam, para o mapa não esconder locais embaixo deles. */
@@ -17,7 +19,7 @@ export type VenueMapProps = {
 // versão "muted", que apaga as cores do mapa para os locais aparecerem.
 // A posição do usuário NÃO é mostrada: a regra do app é ler a localização só na
 // hora de postar. A versão web fica em VenueMap.web.tsx.
-export function VenueMap({ rankings, onSelectVenue, insets }: VenueMapProps) {
+export function VenueMap({ rankings, storyVenueIds, onSelectVenue, insets }: VenueMapProps) {
   return (
     <MapView
       style={StyleSheet.absoluteFill}
@@ -45,7 +47,7 @@ export function VenueMap({ rankings, onSelectVenue, insets }: VenueMapProps) {
             onPress={() => onSelectVenue(item.venue.id)}
             accessibilityLabel={`${item.venue.name}: ${status.isActive ? `${status.label} posts` : "parado"}`}
           >
-            <VenueMarker venue={item.venue} level={status.level} />
+            <VenueMarker venue={item.venue} level={status.level} hasStory={storyVenueIds?.has(item.venue.id)} />
           </Marker>
         );
       })}

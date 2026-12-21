@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { PostItem } from "@/components/PostItem";
+import { StoryStrip } from "@/components/StoryStrip";
 import { VenueAvatar } from "@/components/VenueAvatar";
 import { CATEGORY_LABELS, VIBE_LABELS } from "@/constants/labels";
 import { POST_DURATION_HOURS } from "@/constants/rules";
@@ -17,10 +18,12 @@ import { formatActivity } from "@/lib/format";
 import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/lib/directions";
 import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts, toVibeLevel } from "@/lib/posts";
+import { isVenueActive } from "@/lib/venue-status";
 import { fetchActivePosts } from "@/services/posts";
+import { fetchStories } from "@/services/stories";
 import { isVenueAccount, managesVenue, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult } from "@/services/venue-admin";
 import { fetchVenueById } from "@/services/venues";
-import type { Post, Venue } from "@/types/models";
+import type { Post, Story, Venue } from "@/types/models";
 
 // Os 3 "momentos" possíveis da tela. O TypeScript garante que, em "ready",
 // venue e posts existem (sem precisar checar null em todo lugar).
@@ -28,7 +31,7 @@ type ScreenState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error" }
-  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; isManager: boolean; canPost: boolean };
+  | { status: "ready"; venue: Venue; activePosts: Post[]; stories: Story[]; loadedAt: Date; isManager: boolean; canPost: boolean };
 
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,18 +44,19 @@ export default function VenueScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [venue, posts, isManager, isVenue] = await Promise.all([
+      const [venue, posts, isManager, isVenue, stories] = await Promise.all([
         fetchVenueById(id),
         fetchActivePosts(id),
         managesVenue(id).catch(() => false), // se falhar, a página abre do mesmo jeito
         isVenueAccount().catch(() => false),
+        fetchStories(id).catch(() => []),
       ]);
       if (venue === null) {
         setState({ status: "not-found" });
         return;
       }
       const loadedAt = new Date();
-      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, isManager, canPost: !isVenue });
+      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), stories, loadedAt, isManager, canPost: !isVenue });
     } catch {
       setState({ status: "error" });
     }
@@ -130,7 +134,9 @@ export default function VenueScreen() {
     );
   }
 
-  const { venue, activePosts, loadedAt, isManager, canPost } = state;
+  const { venue, activePosts, stories, loadedAt, isManager, canPost } = state;
+  const isActive = isVenueActive(venue.activeUntil, loadedAt);
+  const hasHouseStory = stories.some((story) => story.kind === "house");
   const vibe = averageVibe(activePosts);
   const level = vibe === null ? 0 : toVibeLevel(vibe);
   const opening = getOpeningStatus(venue.hours, loadedAt);
@@ -146,7 +152,7 @@ export default function VenueScreen() {
             <Icon name="back" size={24} />
           </Pressable>
           <View style={styles.identity}>
-            <VenueAvatar venue={venue} level={level} size={64} />
+            <VenueAvatar venue={venue} level={level} size={64} hasStory={hasHouseStory} />
             <View style={styles.identityText}>
               <Text style={type.title}>{venue.name}</Text>
               <Text style={type.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
@@ -161,7 +167,25 @@ export default function VenueScreen() {
         {isManager ? (
           <View style={styles.manager}>
             <Text style={type.name}>Você administra este local</Text>
-            <Text style={type.meta}>A foto aparece na lista, nesta página e no mapa quando tem gente postando.</Text>
+            <Text style={type.meta}>
+              {isActive
+                ? "O story aparece aqui e destaca seu local no mapa por 24 horas."
+                : "Seu local ainda não aparece no mapa. Ele entra quando a mensalidade estiver em dia."}
+            </Text>
+            <View style={styles.managerMain}>
+              {isActive ? (
+                <PrimaryButton
+                  label="Postar story"
+                  icon="plus"
+                  onPress={() => router.push({ pathname: "/estabelecimento/story/[venueId]", params: { venueId: venue.id } })}
+                />
+              ) : (
+                <PrimaryButton
+                  label="Ver mensalidade"
+                  onPress={() => router.push({ pathname: "/estabelecimento/mensalidade/[venueId]", params: { venueId: venue.id } })}
+                />
+              )}
+            </View>
             {photoError ? <Text style={styles.photoError} accessibilityRole="alert">{photoError}</Text> : null}
             <View style={styles.managerActions}>
               <View style={styles.action}>
@@ -197,6 +221,16 @@ export default function VenueScreen() {
               <Text style={styles.closingTitle}>{opening.message}</Text>
               <Text style={styles.closingText}>Ainda dá tempo, mas corre.</Text>
             </View>
+          </View>
+        ) : null}
+
+        {stories.length > 0 ? (
+          <View style={styles.stories}>
+            <StoryStrip
+              stories={stories}
+              now={loadedAt}
+              onOpen={(start) => router.push({ pathname: "/story/[venueId]", params: { venueId: venue.id, start } })}
+            />
           </View>
         ) : null}
 
@@ -290,6 +324,8 @@ const styles = StyleSheet.create({
   closingText: { marginTop: 2, fontSize: 14, color: colors.muted },
   manager: { marginHorizontal: 20, marginBottom: 10, padding: 16, gap: 4, borderRadius: radius.medium, backgroundColor: colors.surface },
   managerActions: { marginTop: 10, flexDirection: "row", gap: 10 },
+  managerMain: { marginTop: 10 },
+  stories: { marginTop: 4, marginBottom: 16 },
   managerHours: { marginTop: 6 },
   photoError: { marginTop: 6, fontSize: 14, color: colors.danger },
   section: { paddingHorizontal: 20 },

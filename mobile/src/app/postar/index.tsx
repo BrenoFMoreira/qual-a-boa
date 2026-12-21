@@ -12,7 +12,7 @@ import { colors, radius, type } from "@/constants/theme";
 import { formatDistance, sortByDistance } from "@/lib/geo";
 import { getOpeningStatus, isClosedNow } from "@/lib/hours";
 import { getCurrentCoordinates } from "@/services/location";
-import { isVenueAccount } from "@/services/venue-admin";
+import { fetchMyVenues, isVenueAccount } from "@/services/venue-admin";
 import { fetchVenues } from "@/services/venues";
 import type { Venue } from "@/types/models";
 
@@ -21,7 +21,7 @@ const MAX_ITEMS = 8;
 
 type ScreenState =
   | { status: "locating" }
-  | { status: "venue-account" }
+  | { status: "venue-account"; myVenueId: string | null }
   | { status: "denied" }
   | { status: "unavailable" }
   | { status: "error" }
@@ -39,7 +39,8 @@ export default function PickVenueScreen() {
     setState({ status: "locating" });
     try {
       if (await isVenueAccount()) {
-        setState({ status: "venue-account" });
+        const [mine] = await fetchMyVenues();
+        setState({ status: "venue-account", myVenueId: mine?.id ?? null });
         return;
       }
       const [location, venues] = await Promise.all([getCurrentCoordinates(), fetchVenues()]);
@@ -85,7 +86,13 @@ export default function PickVenueScreen() {
           <EmptyState
             icon="lock"
             title="Só pessoas postam aqui"
-            message="Os posts mostram o que quem está no local achou. Sua conta administra o estabelecimento."
+            message="Os posts mostram o que quem está no local achou. Para chamar o pessoal, use o story do seu local."
+            actionLabel={state.myVenueId ? "Abrir meu local" : "Cadastrar meu local"}
+            onAction={() =>
+              state.myVenueId
+                ? router.replace({ pathname: "/venue/[id]", params: { id: state.myVenueId } })
+                : router.replace("/estabelecimento/cadastro")
+            }
           />
         </View>
       ) : state.status === "denied" ? (

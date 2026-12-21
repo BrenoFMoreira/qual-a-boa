@@ -22,6 +22,7 @@ import { colors, radius, type } from "@/constants/theme";
 import { formatBhNow } from "@/lib/hours";
 import { getVenueRanking, type VenueRanking } from "@/lib/ranking";
 import { fetchActivePosts } from "@/services/posts";
+import { fetchVenuesWithHouseStory } from "@/services/stories";
 import { fetchVenues } from "@/services/venues";
 import type { VenueCategory } from "@/types/models";
 
@@ -43,6 +44,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [ranking, setRanking] = useState<VenueRanking[] | null>(null);
+  const [storyVenueIds, setStoryVenueIds] = useState<ReadonlySet<string>>(new Set());
   const [hasError, setHasError] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -52,7 +54,12 @@ export default function HomeScreen() {
 
   const load = useCallback(async () => {
     try {
-      setRanking(await loadRanking());
+      const [loaded, withStory] = await Promise.all([
+        loadRanking(),
+        fetchVenuesWithHouseStory().catch(() => new Set<string>()), // sem stories, o mapa abre do mesmo jeito
+      ]);
+      setRanking(loaded);
+      setStoryVenueIds(withStory);
       setNow(new Date());
       setHasError(false);
     } catch {
@@ -152,6 +159,7 @@ export default function HomeScreen() {
     <View style={styles.container}>
       <VenueMap
         rankings={filtered}
+        storyVenueIds={storyVenueIds}
         onSelectVenue={setSelectedId}
         insets={{ top: insets.top + 100, bottom: COLLAPSED_SHEET_HEIGHT }}
       />
@@ -213,6 +221,7 @@ export default function HomeScreen() {
                   venue={item.venue}
                   activePostCount={item.activePostCount}
                   averageVibe={item.averageVibe}
+                  hasStory={storyVenueIds.has(item.venue.id)}
                   onPress={() => openVenue(item.venue.id)}
                 />
               )}
@@ -230,6 +239,7 @@ export default function HomeScreen() {
               venue={item.venue}
               activePostCount={item.activePostCount}
               averageVibe={item.averageVibe}
+              hasStory={storyVenueIds.has(item.venue.id)}
               onPress={() => openVenue(item.venue.id)}
             />
           ))

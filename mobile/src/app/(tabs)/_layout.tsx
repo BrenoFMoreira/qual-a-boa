@@ -1,10 +1,12 @@
 import { useRouter } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
+import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Icon, type IconName } from "@/components/Icon";
 import { colors, radius } from "@/constants/theme";
+import { needsVenueRegistration } from "@/services/venue-admin";
 
 function tabIcon(name: IconName) {
   return ({ color }: { color: unknown }) => <Icon name={name} size={24} color={String(color)} />;
@@ -16,6 +18,20 @@ function tabIcon(name: IconName) {
 export default function TabsLayout() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+
+  // Conta de estabelecimento sem local (acabou de ser criada): abre direto o cadastro.
+  useEffect(() => {
+    let isCurrent = true;
+    needsVenueRegistration()
+      .then((needs) => {
+        if (needs && isCurrent) router.push("/estabelecimento/cadastro");
+      })
+      .catch(() => undefined); // sem internet: o botão do perfil leva ao mesmo lugar
+    return () => {
+      isCurrent = false;
+    };
+  }, [router]);
+
   return (
     <Tabs
       screenOptions={{

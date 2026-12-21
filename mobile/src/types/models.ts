@@ -52,6 +52,7 @@ export type Story = {
   vibe: VibeLevel | null; // null no story da casa
   text: string | null;
   photoUrl: string;
+  photoPath: string;
   createdAt: string;
   isMine: boolean;
 };

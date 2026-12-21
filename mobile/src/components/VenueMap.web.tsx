@@ -7,13 +7,14 @@ import type { VenueRanking } from "@/lib/ranking";
 
 type VenueMapProps = {
   rankings: VenueRanking[];
+  storyVenueIds?: ReadonlySet<string>;
   onSelectVenue: (venueId: string | null) => void;
   insets?: { top: number; bottom: number };
 };
 
 // O react-native-maps não funciona no navegador. Na versão web (usada só para
 // desenvolver) os marcadores aparecem num fundo liso, na posição aproximada.
-export function VenueMap({ rankings, onSelectVenue }: VenueMapProps) {
+export function VenueMap({ rankings, storyVenueIds, onSelectVenue }: VenueMapProps) {
   const region = getRegionForVenues(rankings.map((item) => item.venue));
   return (
     <Pressable style={styles.backdrop} onPress={() => onSelectVenue(null)}>
@@ -31,7 +32,7 @@ export function VenueMap({ rankings, onSelectVenue }: VenueMapProps) {
             },
           ]}
         >
-          <VenueMarker venue={venue} level={getMarkerStatus({ venue, ...rest }).level} />
+          <VenueMarker venue={venue} level={getMarkerStatus({ venue, ...rest }).level} hasStory={storyVenueIds?.has(venue.id)} />
         </Pressable>
       ))}
     </Pressable>

@@ -18,9 +18,11 @@ type VenueCardProps = {
   onPress?: () => void;
   /** Versão menor (sem horário), usada na gaveta fechada do mapa. */
   compact?: boolean;
+  /** Tem story do próprio local no ar (publicidade). */
+  hasStory?: boolean;
 };
 
-export function VenueCard({ venue, activePostCount, averageVibe, onPress, compact = false }: VenueCardProps) {
+export function VenueCard({ venue, activePostCount, averageVibe, onPress, compact = false, hasStory = false }: VenueCardProps) {
   const level = activePostCount > 0 && averageVibe !== null ? toVibeLevel(averageVibe) : 0;
   const heatText = formatHeat(activePostCount, level === 0 ? null : VIBE_LABELS[level]);
 
@@ -31,7 +33,7 @@ export function VenueCard({ venue, activePostCount, averageVibe, onPress, compac
       accessibilityLabel={`Ver detalhes de ${venue.name}`}
       style={({ pressed }) => [styles.row, compact && styles.rowCompact, pressed && styles.pressed]}
     >
-      <VenueAvatar venue={venue} level={level} />
+      <VenueAvatar venue={venue} level={level} hasStory={hasStory} />
       <View style={styles.info}>
         <Text style={type.name} numberOfLines={1}>
           {venue.name}
@@ -40,6 +42,7 @@ export function VenueCard({ venue, activePostCount, averageVibe, onPress, compac
           {compact ? heatText : `${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}
         </Text>
         {!compact && <OpeningStatusText hours={venue.hours} />}
+        {hasStory && <Text style={styles.story}>Story do local · Publicidade</Text>}
         {!compact && level > 0 && <Text style={styles.heat}>{heatText}</Text>}
       </View>
       <HeatBar level={level} />
@@ -52,5 +55,6 @@ const styles = StyleSheet.create({
   rowCompact: { paddingVertical: 9 },
   pressed: { backgroundColor: colors.surfaceHigh },
   info: { flex: 1, gap: 2 },
+  story: { fontSize: 13, color: colors.soft },
   heat: { fontSize: 14, fontWeight: "500", color: colors.accent },
 });

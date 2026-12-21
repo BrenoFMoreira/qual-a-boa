@@ -17,6 +17,7 @@ const ICONS = {
   check: { ios: "checkmark", android: "check", web: "check" },
   secret: { ios: "questionmark.circle", android: "help", web: "help" },
   pin: { ios: "mappin.and.ellipse", android: "location_on", web: "location_on" },
+  pinFill: { ios: "mappin", android: "location_on", web: "location_on" },
   offline: { ios: "wifi.slash", android: "wifi_off", web: "wifi_off" },
   balada: { ios: "music.note", android: "music_note", web: "music_note" },
   bar: { ios: "wineglass", android: "wine_bar", web: "wine_bar" },
@@ -25,6 +26,7 @@ const ICONS = {
   show: { ios: "music.mic", android: "mic", web: "mic" },
   forward: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   more: { ios: "ellipsis", android: "more_horiz", web: "more_horiz" },
+  edit: { ios: "pencil", android: "edit", web: "edit" },
   photo: { ios: "photo", android: "image", web: "image" },
   moon: { ios: "moon", android: "bedtime", web: "bedtime" },
 } as const;

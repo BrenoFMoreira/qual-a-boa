@@ -69,6 +69,11 @@ jest.mock("@/services/venue-admin", () => ({
   fetchMyVenues: () => mockFetchMyVenues(),
   saveVenueHours: (...args: unknown[]) => mockSaveHours(...args),
 }));
+const mockStories = jest.fn(async (): Promise<unknown[]> => []);
+jest.mock("@/services/stories", () => ({
+  fetchStories: () => mockStories(),
+  fetchVenuesWithHouseStory: jest.fn(async () => new Set(["esquina"])),
+}));
 jest.mock("@/services/location", () => ({
   getCurrentCoordinates: jest.fn(async () => ({ ok: true, coords: { latitude: -19.9391, longitude: -43.9359 } })),
 }));
@@ -84,11 +89,13 @@ const mockLevels: LevelInfo[] = [
   { level: 2, minPoints: 50, name: "Rolezeiro" },
   { level: 3, minPoints: 150, name: "Figurinha carimbada" },
 ];
+const mockUpdateUsername = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
 jest.mock("@/services/profile", () => ({
   fetchMyProfile: jest.fn(async () => mockProfile),
   fetchTitles: jest.fn(async () => mockTitles),
   fetchLevels: jest.fn(async () => mockLevels),
   selectTitle: jest.fn(async () => ({ ok: true })),
+  updateUsername: (...args: unknown[]) => mockUpdateUsername(...args),
 }));
 const mockSignUp = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
 jest.mock("@/services/auth", () => ({
@@ -115,6 +122,7 @@ describe("tela inicial (mapa + gaveta)", () => {
     await fireEvent.press(screen.getByRole("button", { name: "Abrir a lista completa" }));
     expect(screen.getByText("Esquina de Lourdes")).toBeOnTheScreen();
     expect(screen.getByText("Bombando · 2 posts")).toBeOnTheScreen();
+    expect(screen.getAllByText("Story do local · Publicidade").length).toBe(1); // só a Esquina
 
     await fireEvent.press(screen.getByRole("button", { name: "Bar" }));
     expect(screen.queryByText("Lua Roxa Club")).toBeNull();
@@ -176,6 +184,38 @@ describe("conta de estabelecimento", () => {
     expect(await screen.findByText("Lua Roxa Club")).toBeOnTheScreen();
     expect(screen.queryByText(/Este local é seu/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Mudar horário" })).toBeNull();
+  });
+
+  it("local em dia posta story; atrasado vai para a mensalidade", async () => {
+    mockFetchRole.mockResolvedValueOnce(true);
+    mockParams = { id: "lua" };
+    const first = await render(<VenueScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Postar story" }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/estabelecimento/story/[venueId]", params: { venueId: "lua" } });
+    await first.unmount();
+
+    mockLua.activeUntil = minutesAgo(5);
+    mockFetchRole.mockResolvedValueOnce(true);
+    try {
+      await render(<VenueScreen />);
+      expect(await screen.findByRole("button", { name: "Ver mensalidade" })).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Postar story" })).toBeNull();
+    } finally {
+      mockLua.activeUntil = null;
+    }
+  });
+
+  it("página do local mostra os stories e avisa o que é publicidade", async () => {
+    const story = { photoUrl: "https://example.test/a.jpg", photoPath: "u/1.jpg", createdAt: minutesAgo(3), isMine: false, text: null };
+    mockStories.mockResolvedValueOnce([
+      { ...story, id: "casa", kind: "house", author: null, vibe: null },
+      { ...story, id: "p1", kind: "person", author: "breno", vibe: 3 },
+    ]);
+    mockParams = { id: "lua" };
+    await render(<VenueScreen />);
+    expect(await screen.findByText("Publicidade")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: /Ver story de breno/ }));
+    expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/story/[venueId]", params: { venueId: "lua", start: "p1" } });
   });
 
   it("cadastro manda o tipo de conta escolhido", async () => {
@@ -244,6 +284,18 @@ describe("tela Postar (onde você está?)", () => {
 });
 
 describe("tela do perfil", () => {
+  it("troca o nome, conferindo o formato antes", async () => {
+    await render(<ProfileScreen />);
+    await fireEvent.press(await screen.findByRole("button", { name: "Trocar nome" }));
+    await fireEvent.changeText(screen.getByLabelText("Seu nome no app"), "nome com espaço");
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+    expect(mockUpdateUsername).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText("Seu nome no app"), "Breno.BH");
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("@breno.bh")).toBeOnTheScreen();
+    expect(mockUpdateUsername).toHaveBeenCalledWith("Breno.BH");
+  });
+
   it("mostra o título exibido como carimbo e esconde o nome do título secreto", async () => {
     await render(<ProfileScreen />);
     expect(await screen.findByText("@breno")).toBeOnTheScreen();

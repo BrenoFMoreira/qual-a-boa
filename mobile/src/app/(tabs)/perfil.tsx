@@ -4,12 +4,14 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
+import { FormField } from "@/components/FormField";
 import { Icon } from "@/components/Icon";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { colors, radius, type } from "@/constants/theme";
 import { signOut } from "@/services/auth";
 import { getLevelProgress } from "@/lib/levels";
-import { fetchLevels, fetchMyProfile, fetchTitles, selectTitle } from "@/services/profile";
+import { normalizeUsername, validateUsername } from "@/lib/validation";
+import { fetchLevels, fetchMyProfile, fetchTitles, selectTitle, updateUsername } from "@/services/profile";
 import { fetchMyVenues, type MyVenue } from "@/services/venue-admin";
 import type { LevelInfo, Profile, Title } from "@/types/models";
 
@@ -24,6 +26,29 @@ export default function ProfileScreen() {
   const [hasError, setHasError] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [titleError, setTitleError] = useState<string | null>(null);
+
+  const [newName, setNewName] = useState<string | null>(null); // null = não está trocando
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [isSavingName, setIsSavingName] = useState(false);
+
+  async function handleSaveName() {
+    if (newName === null || profile === null) return;
+    const invalid = validateUsername(newName);
+    setNameError(invalid);
+    if (invalid) return;
+    setIsSavingName(true);
+    try {
+      const result = await updateUsername(newName);
+      if (result.ok) {
+        setProfile({ ...profile, username: normalizeUsername(newName) });
+        setNewName(null);
+      } else setNameError(result.error);
+    } catch {
+      setNameError("Sem conexão. Confira sua internet.");
+    } finally {
+      setIsSavingName(false);
+    }
+  }
 
   // Toca no título: passa a exibir; toca de novo no que está exibindo: tira.
   // Atualiza a tela na hora e desfaz se o servidor recusar.
@@ -97,13 +122,51 @@ export default function ProfileScreen() {
   const hiddenSecrets = titles.length - visibleTitles.length;
 
   return (
-    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}>
+    <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{profile.username.charAt(0).toUpperCase()}</Text>
         </View>
-        <Text style={styles.username} numberOfLines={1}>{`@${profile.username}`}</Text>
+        {newName === null ? (
+          <Pressable
+            onPress={() => {
+              setNameError(null);
+              setNewName(profile.username);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Trocar nome"
+            hitSlop={8}
+            style={({ pressed }) => [styles.usernameRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.username} numberOfLines={1}>{`@${profile.username}`}</Text>
+            <Icon name="edit" size={16} color={colors.muted} />
+          </Pressable>
+        ) : null}
       </View>
+      {newName !== null ? (
+        <View style={styles.nameForm}>
+          <FormField
+            label="Seu nome no app"
+            value={newName}
+            onChangeText={(text) => {
+              setNewName(text);
+              setNameError(null);
+            }}
+            error={nameError}
+            maxLength={20}
+            autoFocus
+            onSubmitEditing={handleSaveName}
+          />
+          <View style={styles.nameActions}>
+            <View style={styles.nameAction}>
+              <PrimaryButton label="Cancelar" variant="secondary" disabled={isSavingName} onPress={() => setNewName(null)} />
+            </View>
+            <View style={styles.nameAction}>
+              <PrimaryButton label="Salvar" onPress={handleSaveName} loading={isSavingName} />
+            </View>
+          </View>
+        </View>
+      ) : null}
       {selectedTitle ? (
         <View style={styles.stamp}>
           <Text style={styles.stampText}>{selectedTitle.name}</Text>
@@ -125,13 +188,16 @@ export default function ProfileScreen() {
             >
               <View style={styles.titleTexts}>
                 <Text style={type.body}>{venue.name}</Text>
-                <Text style={type.meta}>{venue.isActive ? "Mudar foto e horário" : "Fora do mapa"}</Text>
+                <Text style={type.meta}>{venue.isActive ? "Story, foto e horário" : "Fora do mapa · ver mensalidade"}</Text>
               </View>
               <Icon name="forward" size={16} color={colors.faint} />
             </Pressable>
           ))}
           {myVenues.length === 0 ? (
-            <Text style={styles.venuesHint}>O cadastro do local pelo app ainda está sendo feito.</Text>
+            <>
+              <Text style={styles.venuesHint}>Cadastre seu local para ele aparecer no mapa.</Text>
+              <PrimaryButton label="Cadastrar meu local" onPress={() => router.push("/estabelecimento/cadastro")} />
+            </>
           ) : null}
         </View>
       ) : null}
@@ -237,7 +303,11 @@ const styles = StyleSheet.create({
   header: { alignItems: "center", gap: 12 },
   avatar: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceHigh },
   avatarText: { fontSize: 34, fontWeight: "600", color: colors.text },
-  username: { ...type.title, fontSize: 24 },
+  usernameRow: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
+  username: { ...type.title, flexShrink: 1, fontSize: 24 },
+  nameForm: { marginTop: 16 },
+  nameActions: { flexDirection: "row", gap: 10 },
+  nameAction: { flex: 1 },
   stamp: {
     marginTop: 8,
     alignSelf: "center",

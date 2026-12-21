@@ -115,3 +115,9 @@ export function formatBhClock(date: Date): string {
 export function formatBhNow(now: Date): string {
   return `${WEEKDAY_LONG[getBhWeekday(now)]} · ${formatBhClock(now)}`;
 }
+
+/** "20/01/2027": a data de um momento, em BH. */
+export function formatBhDate(date: Date): string {
+  const bh = new Date(date.getTime() + BH_OFFSET_MINUTES * 60_000);
+  return `${String(bh.getUTCDate()).padStart(2, "0")}/${String(bh.getUTCMonth() + 1).padStart(2, "0")}/${bh.getUTCFullYear()}`;
+}

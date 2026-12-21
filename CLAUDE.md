@@ -37,7 +37,8 @@
 - O post expira em 2 horas.
 - O check-in só vale num raio de 100 m. A localização é lida só durante a postagem (a busca começa ao abrir a tela de postar, desde 2026-12-20) e as coordenadas nunca são salvas.
 - Só dá para postar com o local aberto (decidido em 2026-12-20). Sem horário cadastrado, não bloqueia.
-- Conta de pessoa e conta de estabelecimento são separadas (escolha no cadastro). O estabelecimento aprovado pela equipe muda a foto e o horário do próprio local, e não posta de graça; sem foto, aparece o ícone da categoria.
+- Conta de pessoa e conta de estabelecimento são separadas (escolha no cadastro, que pede só e-mail e senha). O dono cadastra o próprio local (CNPJ obrigatório, 1 por conta), que só aparece no mapa com a mensalidade de R$ 20 em dia, e muda a foto e o horário dele. Sem foto, aparece o ícone da categoria.
+- Stories: a pessoa posta foto da câmera junto do "tá rolando" (grátis, some em 2 h, mesmas regras do post). O estabelecimento posta story próprio (24 h, até 10 por dia, com o selo "Publicidade", mesmo com o local fechado). 3 denúncias tiram do ar.
 - Máximo de 2 posts por local a cada 2 horas, por usuário.
 - Streak semanal.
 - O usuário escolhe o título exibido entre os desbloqueados, e existem títulos secretos (easter eggs).

@@ -45,6 +45,10 @@ function RootStack() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="venue/[id]" />
         <Stack.Screen name="estabelecimento/horario/[venueId]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="estabelecimento/cadastro" options={{ presentation: "fullScreenModal" }} />
+        <Stack.Screen name="estabelecimento/story/[venueId]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="estabelecimento/mensalidade/[venueId]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="story/[venueId]" options={{ presentation: "fullScreenModal", animation: "fade" }} />
         <Stack.Screen name="postar/index" options={{ presentation: "modal" }} />
         <Stack.Screen name="postar/[venueId]" options={{ presentation: "modal" }} />
       </Stack.Protected>

@@ -1,4 +1,5 @@
 import * as Location from "expo-location";
+import { Platform } from "react-native";
 
 // Localização: lida só durante a postagem (a tela de postar já começa a buscar
 // ao abrir, para ganhar tempo). Nada em segundo plano, nada salvo no aparelho
@@ -38,5 +39,20 @@ export async function getCurrentCoordinates(): Promise<LocationResult> {
     return toResult(await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }));
   } catch {
     return { ok: false, reason: "unavailable" };
+  }
+}
+
+/**
+ * Acha o ponto de um endereço (cadastro do estabelecimento). Não lê a posição
+ * da pessoa. null = não achou; aí o dono marca o ponto no mapa.
+ */
+export async function geocodeAddress(address: string): Promise<Coordinates | null> {
+  try {
+    // O Android só procura endereços com a permissão liberada; o iPhone não precisa.
+    if (Platform.OS === "android" && !(await Location.requestForegroundPermissionsAsync()).granted) return null;
+    const [found] = await Location.geocodeAsync(address);
+    return found ? { latitude: found.latitude, longitude: found.longitude } : null;
+  } catch {
+    return null;
   }
 }

@@ -40,6 +40,11 @@ export async function fetchMyVenues(): Promise<MyVenue[]> {
   return rows.map(({ venues }) => ({ id: venues.id, name: venues.name, isActive: isVenueActive(venues.active_until, new Date()) }));
 }
 
+/** Conta de estabelecimento que ainda não cadastrou o local. */
+export async function needsVenueRegistration(): Promise<boolean> {
+  return (await isVenueAccount()) && (await fetchMyVenues()).length === 0;
+}
+
 export type NewVenue = {
   name: string;
   category: VenueCategory;

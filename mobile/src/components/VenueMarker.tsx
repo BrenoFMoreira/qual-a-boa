@@ -4,12 +4,12 @@ import { VenueAvatar } from "@/components/VenueAvatar";
 import { colors } from "@/constants/theme";
 import type { Venue, VibeLevel } from "@/types/models";
 
-/** Desenho do local no mapa: bolinha (foto ou ícone) com anel se tem gente postando, ponto cinza se está parado. */
-export function VenueMarker({ venue, level }: { venue: Venue; level: 0 | VibeLevel }) {
+/** Desenho do local no mapa: bolinha (foto ou ícone) com anel se tem gente postando, anel branco se só tem story do local, ponto cinza se está parado. */
+export function VenueMarker({ venue, level, hasStory = false }: { venue: Venue; level: 0 | VibeLevel; hasStory?: boolean }) {
   return (
     // A margem em volta aumenta a área de toque e evita cortar a borda.
     <View style={styles.touch}>
-      {level > 0 ? <VenueAvatar venue={venue} level={level} size={38} /> : <View style={styles.idleDot} />}
+      {level > 0 || hasStory ? <VenueAvatar venue={venue} level={level} size={38} hasStory={hasStory} /> : <View style={styles.idleDot} />}
     </View>
   );
 }
