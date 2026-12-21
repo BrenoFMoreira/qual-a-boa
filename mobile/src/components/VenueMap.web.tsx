@@ -1,25 +1,44 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 
-import { colors, type } from "@/constants/theme";
+import { VenueMarker } from "@/components/VenueMarker";
+import { type } from "@/constants/theme";
+import { getMarkerStatus, getRegionForVenues } from "@/lib/map";
 import type { VenueRanking } from "@/lib/ranking";
 
 type VenueMapProps = {
   rankings: VenueRanking[];
-  onOpenVenue: (venueId: string) => void;
+  onSelectVenue: (venueId: string | null) => void;
   insets?: { top: number; bottom: number };
 };
 
 // O react-native-maps não funciona no navegador. Na versão web (usada só para
-// desenvolver) fica um fundo escuro no lugar do mapa; o ranking está na gaveta.
-export function VenueMap(_props: VenueMapProps) {
+// desenvolver) os marcadores aparecem num fundo liso, na posição aproximada.
+export function VenueMap({ rankings, onSelectVenue }: VenueMapProps) {
+  const region = getRegionForVenues(rankings.map((item) => item.venue));
   return (
-    <View style={styles.backdrop}>
-      <Text style={styles.notice}>O MAPA APARECE NO APP DO CELULAR</Text>
-    </View>
+    <Pressable style={styles.backdrop} onPress={() => onSelectVenue(null)}>
+      <Text style={type.label}>O mapa aparece no app do celular</Text>
+      {rankings.map(({ venue, ...rest }) => (
+        <Pressable
+          key={venue.id}
+          onPress={() => onSelectVenue(venue.id)}
+          accessibilityLabel={venue.name}
+          style={[
+            styles.marker,
+            {
+              left: `${50 + ((venue.longitude - region.longitude) / region.longitudeDelta) * 90}%`,
+              top: `${45 - ((venue.latitude - region.latitude) / region.latitudeDelta) * 60}%`,
+            },
+          ]}
+        >
+          <VenueMarker category={venue.category} level={getMarkerStatus({ venue, ...rest }).level} />
+        </Pressable>
+      ))}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#151412" },
-  notice: { ...type.label, color: colors.faint },
+  backdrop: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center", backgroundColor: "#2A2B2E" },
+  marker: { position: "absolute" },
 });

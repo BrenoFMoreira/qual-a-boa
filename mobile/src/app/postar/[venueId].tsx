@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { VIBE_LABELS } from "@/constants/labels";
 import { CHECKIN_RADIUS_M, COMMENT_MAX_LENGTH, POST_DURATION_MS } from "@/constants/rules";
-import { colors, fonts, heat, type } from "@/constants/theme";
+import { colors, radius, type } from "@/constants/theme";
 import { formatBhClock } from "@/lib/hours";
 import { getCurrentCoordinates, type LocationResult } from "@/services/location";
 import { createPost } from "@/services/posts";
@@ -95,14 +95,14 @@ export default function CreatePostScreen() {
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]} keyboardShouldPersistTaps="handled">
         <View style={styles.topRow}>
-          <Text style={type.label}>POSTAR EM</Text>
+          <Text style={type.label}>Postar em</Text>
           <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={12} style={styles.close}>
             <Icon name="close" size={22} />
           </Pressable>
         </View>
-        <Text style={styles.venue}>{venueName ? venueName.toUpperCase() : " "}</Text>
+        <Text style={styles.venue}>{venueName ?? " "}</Text>
 
-        <Text style={[type.label, styles.question]}>COMO TÁ AÍ?</Text>
+        <Text style={[type.heading, styles.question]}>Como tá aí?</Text>
         <View style={styles.vibes} accessibilityRole="radiogroup">
           {VIBES.map((level) => {
             const isSelected = vibe === level;
@@ -116,18 +116,18 @@ export default function CreatePostScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={VIBE_LABELS[level]}
-                style={[styles.vibe, isSelected && { backgroundColor: heat[level], borderColor: heat[level] }]}
+                style={[styles.vibe, isSelected && styles.vibeSelected]}
               >
-                <HeatBar level={level} width={12} height={5} />
+                <HeatBar level={level} />
                 <Text style={[styles.vibeLabel, isSelected && styles.vibeLabelSelected]}>
-                  {VIBE_LABELS[level].toUpperCase()}
+                  {VIBE_LABELS[level]}
                 </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <Text style={[type.label, styles.question]}>CONTA MAIS (OPCIONAL)</Text>
+        <Text style={[type.heading, styles.question]}>Conta mais <Text style={type.meta}>(opcional)</Text></Text>
         <TextInput
           value={comment}
           onChangeText={setComment}
@@ -151,7 +151,7 @@ export default function CreatePostScreen() {
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <View style={styles.footerNote}>
-          <Icon name="clock" size={15} color={colors.soft} />
+          <Icon name="clock" size={15} color={colors.muted} />
           <Text style={styles.footerText}>
             {step === "locating"
               ? "Conferindo se você está no local…"
@@ -160,7 +160,7 @@ export default function CreatePostScreen() {
                 : `Seu post some às ${expiresAt} · precisa estar a até ${CHECKIN_RADIUS_M} m`}
           </Text>
         </View>
-        <PrimaryButton label="Postar" big onPress={handleSubmit} loading={isSubmitting} />
+        <PrimaryButton label="Postar" onPress={handleSubmit} loading={isSubmitting} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -171,34 +171,35 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 20, paddingBottom: 24 },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   close: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
-  venue: { fontFamily: fonts.display, fontSize: 44, lineHeight: 48, color: colors.text },
-  question: { marginTop: 24, marginBottom: 10 },
-  vibes: { flexDirection: "row", gap: 8 },
+  venue: { ...type.title },
+  question: { marginTop: 28, marginBottom: 12 },
+  vibes: { flexDirection: "row", gap: 10 },
   vibe: {
     flex: 1,
     alignItems: "center",
     gap: 10,
-    paddingVertical: 16,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
+    paddingVertical: 18,
+    borderWidth: 1.5,
+    borderColor: colors.surface,
+    borderRadius: radius.medium,
+    backgroundColor: colors.surface,
   },
-  vibeLabel: { fontFamily: fonts.label, fontSize: 12, letterSpacing: 1, color: colors.text },
-  vibeLabelSelected: { color: colors.background },
+  vibeSelected: { borderColor: colors.accent, backgroundColor: colors.surfaceHigh },
+  vibeLabel: { fontSize: 15, fontWeight: "500", color: colors.soft },
+  vibeLabelSelected: { color: colors.text },
   input: {
-    minHeight: 96,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
+    minHeight: 100,
+    padding: 14,
+    borderRadius: radius.medium,
     backgroundColor: colors.surface,
     color: colors.text,
-    fontFamily: fonts.body,
     fontSize: 16,
     textAlignVertical: "top",
   },
-  counter: { marginTop: 6, fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: "right" },
-  error: { marginTop: 14, fontFamily: fonts.medium, fontSize: 14, color: colors.danger, textAlign: "center" },
-  settingsLink: { marginTop: 10, fontFamily: fonts.bold, fontSize: 14, color: colors.text, textAlign: "center", textDecorationLine: "underline" },
-  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, gap: 10 },
+  counter: { marginTop: 6, fontSize: 13, color: colors.muted, textAlign: "right" },
+  error: { marginTop: 14, fontSize: 14, color: colors.danger, textAlign: "center" },
+  settingsLink: { marginTop: 10, fontSize: 14, fontWeight: "600", color: colors.text, textAlign: "center", textDecorationLine: "underline" },
+  footer: { paddingHorizontal: 20, paddingTop: 12, gap: 12 },
   footerNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
-  footerText: { fontFamily: fonts.body, fontSize: 13, color: colors.soft },
+  footerText: { fontSize: 13, color: colors.muted },
 });

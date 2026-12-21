@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } fr
 import { EmptyState } from "@/components/EmptyState";
 import { FormField } from "@/components/FormField";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import { colors, fonts, heat } from "@/constants/theme";
+import { colors, type } from "@/constants/theme";
 import { validateEmail, validatePassword, validateUsername } from "@/lib/validation";
 import { isUsernameAvailable, signUp } from "@/services/auth";
 
@@ -63,7 +63,7 @@ export default function SignUpScreen() {
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>CRIAR CONTA</Text>
+        <Text style={styles.title}>Criar conta</Text>
         <Text style={styles.subtitle}>Seu nome de usuário aparece nos posts.</Text>
 
         <FormField label="Nome de usuário" value={username} onChangeText={setUsername} error={errors.username} placeholder="ex.: noturno.bh" maxLength={20} autoComplete="username-new" textContentType="username" />
@@ -86,9 +86,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   center: { flex: 1, justifyContent: "center", padding: 24, backgroundColor: colors.background },
   content: { flexGrow: 1, justifyContent: "center", padding: 24 },
-  title: { fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.text },
-  subtitle: { marginTop: 8, marginBottom: 28, fontFamily: fonts.body, fontSize: 16, color: colors.soft },
-  error: { marginBottom: 14, fontFamily: fonts.medium, fontSize: 14, color: colors.danger },
-  link: { marginTop: 24, fontFamily: fonts.body, fontSize: 15, color: colors.muted, textAlign: "center" },
-  linkStrong: { fontFamily: fonts.label, color: colors.text },
+  title: { ...type.title, fontSize: 32 },
+  subtitle: { marginTop: 6, marginBottom: 28, fontSize: 16, color: colors.muted },
+  error: { marginBottom: 14, fontSize: 14, color: colors.danger },
+  link: { marginTop: 24, fontSize: 15, color: colors.muted, textAlign: "center" },
+  linkStrong: { fontWeight: "600", color: colors.text },
 });

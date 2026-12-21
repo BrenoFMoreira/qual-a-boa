@@ -18,6 +18,12 @@ const ICONS = {
   secret: { ios: "questionmark.circle", android: "help", web: "help" },
   pin: { ios: "mappin.and.ellipse", android: "location_on", web: "location_on" },
   offline: { ios: "wifi.slash", android: "wifi_off", web: "wifi_off" },
+  balada: { ios: "music.note", android: "music_note", web: "music_note" },
+  bar: { ios: "wineglass", android: "wine_bar", web: "wine_bar" },
+  boteco: { ios: "fork.knife", android: "restaurant", web: "restaurant" },
+  pub: { ios: "mug", android: "sports_bar", web: "sports_bar" },
+  show: { ios: "music.mic", android: "mic", web: "mic" },
+  forward: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   moon: { ios: "moon", android: "bedtime", web: "bedtime" },
 } as const;
 

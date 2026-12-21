@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
 import { PrimaryButton } from "@/components/PrimaryButton";
-import { colors, fonts, heat, type } from "@/constants/theme";
+import { colors, radius, type } from "@/constants/theme";
 import { signOut } from "@/services/auth";
 import { getLevelProgress } from "@/lib/levels";
 import { fetchLevels, fetchMyProfile, fetchTitles, selectTitle } from "@/services/profile";
@@ -71,7 +71,7 @@ export default function ProfileScreen() {
       <View style={[styles.center, { paddingTop: insets.top }]}>
         <EmptyState icon="offline" title="Não deu para carregar o perfil" message="Confira sua internet." actionLabel="Tentar de novo" onAction={load} />
         <View style={styles.signOutAlone}>
-          <PrimaryButton label="Sair da conta" variant="outline" onPress={handleSignOut} loading={isSigningOut} />
+          <PrimaryButton label="Sair da conta" variant="secondary" onPress={handleSignOut} loading={isSigningOut} />
         </View>
       </View>
     );
@@ -97,30 +97,28 @@ export default function ProfileScreen() {
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>{profile.username.charAt(0).toUpperCase()}</Text>
         </View>
-        <Text style={styles.username} numberOfLines={1}>{`@${profile.username}`.toUpperCase()}</Text>
+        <Text style={styles.username} numberOfLines={1}>{`@${profile.username}`}</Text>
       </View>
       {selectedTitle ? (
         <View style={styles.stamp}>
-          <Text style={styles.stampText}>{selectedTitle.name.toUpperCase()}</Text>
+          <Text style={styles.stampText}>{selectedTitle.name}</Text>
         </View>
       ) : (
         <Text style={styles.noTitle}>Sem título escolhido</Text>
       )}
 
       <View style={styles.stats}>
-        <StatBox label="PONTOS" value={String(profile.points)} />
-        <StatBox label="NÍVEL" value={String(levelProgress.current.level).padStart(2, "0")} divider />
+        <StatBox label="Pontos" value={String(profile.points)} />
+        <StatBox label="Nível" value={String(levelProgress.current.level)} />
         <StatBox
-          label={profile.streakWeeks === 1 ? "SEMANA SEGUIDA" : "SEMANAS SEGUIDAS"}
+          label={profile.streakWeeks === 1 ? "Semana seguida" : "Semanas seguidas"}
           value={String(profile.streakWeeks)}
-          color={profile.streakWeeks > 0 ? heat[2] : colors.text}
-          divider
         />
       </View>
 
       <View style={styles.level}>
         <View style={styles.levelTop}>
-          <Text style={styles.levelName}>{levelProgress.current.name.toUpperCase()}</Text>
+          <Text style={styles.levelName}>{levelProgress.current.name}</Text>
           {levelProgress.next ? (
             <Text style={type.label}>{`${profile.points} / ${levelProgress.next.minPoints}`}</Text>
           ) : null}
@@ -140,7 +138,8 @@ export default function ProfileScreen() {
         </Text>
       </View>
 
-      <Text style={[type.label, styles.sectionLabel]}>SEUS TÍTULOS · TOQUE PARA EXIBIR</Text>
+      <Text style={[type.heading, styles.sectionLabel]}>Seus títulos</Text>
+      <Text style={[type.meta, styles.sectionHint]}>Toque em um para exibir no perfil</Text>
       {titleError ? <Text style={styles.titleError} accessibilityRole="alert">{titleError}</Text> : null}
 
       {visibleTitles.map((title) => {
@@ -158,13 +157,13 @@ export default function ProfileScreen() {
             <Icon
               name={isUnlocked ? "check" : "lock"}
               size={20}
-              color={isSelected ? heat[3] : isUnlocked ? colors.text : colors.faint}
+              color={isSelected ? colors.accent : isUnlocked ? colors.text : colors.faint}
             />
             <View style={styles.titleTexts}>
-              <Text style={[styles.titleName, !isUnlocked && styles.locked]}>{title.name.toUpperCase()}</Text>
+              <Text style={[styles.titleName, !isUnlocked && styles.locked]}>{title.name}</Text>
               <Text style={[styles.titleDescription, !isUnlocked && styles.locked]}>{title.description}</Text>
             </View>
-            {isSelected ? <Text style={styles.showing}>EXIBINDO</Text> : null}
+            {isSelected ? <Text style={styles.showing}>Exibindo</Text> : null}
           </Pressable>
         );
       })}
@@ -174,7 +173,7 @@ export default function ProfileScreen() {
           <Icon name="secret" size={20} color={colors.faint} />
           <View style={styles.titleTexts}>
             <Text style={[styles.titleName, styles.locked]}>
-              {hiddenSecrets === 1 ? "1 TÍTULO SECRETO" : `${hiddenSecrets} TÍTULOS SECRETOS`}
+              {hiddenSecrets === 1 ? "1 título secreto" : `${hiddenSecrets} títulos secretos`}
             </Text>
             <Text style={[styles.titleDescription, styles.locked]}>Continue explorando a noite para descobrir.</Text>
           </View>
@@ -182,18 +181,18 @@ export default function ProfileScreen() {
       ) : null}
 
       <View style={styles.signOut}>
-        <PrimaryButton label="Sair da conta" variant="outline" onPress={handleSignOut} loading={isSigningOut} />
+        <PrimaryButton label="Sair da conta" variant="secondary" onPress={handleSignOut} loading={isSigningOut} />
       </View>
     </ScrollView>
   );
 }
 
 // Componente pequeno, usado só aqui → pode morar no mesmo arquivo.
-function StatBox({ label, value, color = colors.text, divider = false }: { label: string; value: string; color?: string; divider?: boolean }) {
+function StatBox({ label, value }: { label: string; value: string }) {
   return (
-    <View style={[styles.statBox, divider && styles.statDivider]}>
-      <Text style={[styles.statValue, { color }]}>{value}</Text>
-      <Text style={[type.label, styles.statLabel]}>{label}</Text>
+    <View style={styles.statBox}>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={type.label}>{label}</Text>
     </View>
   );
 }
@@ -201,48 +200,39 @@ function StatBox({ label, value, color = colors.text, divider = false }: { label
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24, backgroundColor: colors.background },
   content: { paddingHorizontal: 20, paddingBottom: 40 },
-  header: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatar: { width: 56, height: 56, alignItems: "center", justifyContent: "center", backgroundColor: colors.text },
-  avatarText: { fontFamily: fonts.display, fontSize: 30, color: colors.background },
-  username: { flexShrink: 1, fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: colors.text },
+  header: { alignItems: "center", gap: 12 },
+  avatar: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center", backgroundColor: colors.surfaceHigh },
+  avatarText: { fontSize: 34, fontWeight: "600", color: colors.text },
+  username: { ...type.title, fontSize: 24 },
   stamp: {
-    marginTop: 14,
-    alignSelf: "flex-start",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderWidth: 2,
-    borderColor: heat[3],
-    transform: [{ rotate: "-2deg" }],
+    marginTop: 8,
+    alignSelf: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.full,
+    backgroundColor: colors.surface,
   },
-  stampText: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 1, color: heat[3] },
-  noTitle: { marginTop: 12, fontFamily: fonts.body, fontSize: 14, color: colors.muted },
-  stats: { marginTop: 20, flexDirection: "row", borderTopWidth: 1, borderBottomWidth: 1, borderColor: colors.line },
-  statBox: { flex: 1, paddingVertical: 12 },
-  statDivider: { paddingLeft: 14, borderLeftWidth: 1, borderLeftColor: colors.line },
-  statValue: { fontFamily: fonts.display, fontSize: 44, lineHeight: 50 },
-  statLabel: { marginTop: 2, fontSize: 11 },
-  level: { marginTop: 18 },
-  levelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  levelName: { flexShrink: 1, fontFamily: fonts.display, fontSize: 26, lineHeight: 30, color: colors.text },
-  progressTrack: { marginTop: 10, height: 12, backgroundColor: "#1F1D1A" },
-  progressFill: { height: 12, backgroundColor: heat[2] },
-  levelHint: { marginTop: 8, fontFamily: fonts.body, fontSize: 13, color: colors.soft },
-  sectionLabel: { marginTop: 28, marginBottom: 4 },
-  titleError: { marginVertical: 6, fontFamily: fonts.medium, fontSize: 14, color: colors.danger },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  pressed: { backgroundColor: colors.surface },
-  titleTexts: { flex: 1 },
-  titleName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: colors.text },
-  titleDescription: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  stampText: { fontSize: 14, fontWeight: "500", color: colors.accent },
+  noTitle: { marginTop: 8, fontSize: 14, color: colors.muted, textAlign: "center" },
+  stats: { marginTop: 24, flexDirection: "row" },
+  statBox: { flex: 1, alignItems: "center", gap: 2 },
+  statValue: { fontSize: 22, fontWeight: "700", color: colors.text },
+  level: { marginTop: 24, padding: 16, borderRadius: radius.medium, backgroundColor: colors.surface },
+  levelTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  levelName: { ...type.name, flexShrink: 1 },
+  progressTrack: { marginTop: 12, height: 6, borderRadius: 3, overflow: "hidden", backgroundColor: colors.lineStrong },
+  progressFill: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  levelHint: { marginTop: 10, fontSize: 14, color: colors.muted },
+  sectionLabel: { marginTop: 32 },
+  sectionHint: { marginTop: 2, marginBottom: 8 },
+  titleError: { marginVertical: 6, fontSize: 14, color: colors.danger },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12 },
+  pressed: { opacity: 0.6 },
+  titleTexts: { flex: 1, gap: 2 },
+  titleName: { ...type.name },
+  titleDescription: { fontSize: 14, color: colors.muted },
   locked: { color: colors.faint },
-  showing: { fontFamily: fonts.label, fontSize: 11, letterSpacing: 1, color: heat[3] },
+  showing: { fontSize: 13, fontWeight: "500", color: colors.accent },
   signOut: { marginTop: 32 },
   signOutAlone: { alignSelf: "stretch", marginTop: 8 },
 });

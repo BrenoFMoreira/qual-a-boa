@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
 import { Icon } from "@/components/Icon";
+import { VenueAvatar } from "@/components/VenueAvatar";
 import { CATEGORY_LABELS } from "@/constants/labels";
 import { CHECKIN_RADIUS_M } from "@/constants/rules";
-import { colors, fonts, heat, type } from "@/constants/theme";
+import { colors, radius, type } from "@/constants/theme";
 import { formatDistance, sortByDistance } from "@/lib/geo";
 import { getCurrentCoordinates } from "@/services/location";
 import { fetchVenues } from "@/services/venues";
@@ -57,14 +58,13 @@ export default function PickVenueScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + 6 }]}>
       <View style={styles.topRow}>
-        <Text style={type.label}>POSTAR</Text>
+        <Text style={type.title}>Onde você está?</Text>
         <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={12} style={styles.close}>
           <Icon name="close" size={22} />
         </Pressable>
       </View>
-      <Text style={styles.title}>{"ONDE VOCÊ\nESTÁ?"}</Text>
       <View style={styles.note}>
-        <Icon name="pin" size={15} color={colors.soft} />
+        <Icon name="pin" size={15} color={colors.muted} />
         <Text style={styles.noteText}>Localização lida agora · não fica salva</Text>
       </View>
 
@@ -108,28 +108,23 @@ export default function PickVenueScreen() {
                 accessibilityLabel={`${item.name}, a ${formatDistance(meters)}${isNear ? "" : ", longe demais para postar"}`}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                {isNear ? (
-                  <View style={styles.go}>
-                    <Icon name="plus" size={16} color={colors.background} />
-                  </View>
-                ) : (
-                  <Icon name="lock" size={20} color={colors.faint} />
-                )}
+                <VenueAvatar category={item.category} level={isNear ? 3 : 0} />
                 <View style={styles.rowText}>
-                  <Text style={[styles.name, !isNear && styles.faint]} numberOfLines={1}>
-                    {item.name.toUpperCase()}
+                  <Text style={[type.name, !isNear && styles.far]} numberOfLines={1}>
+                    {item.name}
                   </Text>
-                  <Text style={[styles.meta, !isNear && styles.faint]}>
+                  <Text style={type.meta}>
                     {isNear
                       ? `${category} · você está a ${formatDistance(meters)}`
                       : `a ${formatDistance(meters)} · chegue a ${CHECKIN_RADIUS_M} m para postar`}
                   </Text>
                 </View>
+                <Icon name={isNear ? "forward" : "lock"} size={16} color={colors.faint} />
               </Pressable>
             );
           })}
           {state.nearby.every(({ meters }) => meters > CHECKIN_RADIUS_M) ? (
-            <Text style={styles.far}>
+            <Text style={styles.nobodyNear}>
               {`Nenhum local a ${CHECKIN_RADIUS_M} m de você. O post só vale de quem está no rolê.`}
             </Text>
           ) : null}
@@ -143,25 +138,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 20, backgroundColor: colors.background },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   close: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
-  title: { fontFamily: fonts.display, fontSize: 52, lineHeight: 54, color: colors.text },
-  note: { marginTop: 10, flexDirection: "row", alignItems: "center", gap: 6 },
-  noteText: { fontFamily: fonts.body, fontSize: 13, color: colors.soft },
+  note: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 6 },
+  noteText: { fontSize: 14, color: colors.muted },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  wait: { marginTop: 14, fontFamily: fonts.body, fontSize: 14, color: colors.muted },
-  list: { marginTop: 18, borderTopWidth: 1, borderTopColor: colors.line },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
+  wait: { marginTop: 14, fontSize: 15, color: colors.muted },
+  list: { marginTop: 16 },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 11, borderRadius: radius.medium },
   pressed: { backgroundColor: colors.surface },
-  go: { width: 24, height: 24, alignItems: "center", justifyContent: "center", backgroundColor: heat[3] },
-  rowText: { flex: 1 },
-  name: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.text },
-  meta: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  faint: { color: colors.faint },
-  far: { marginTop: 16, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
+  rowText: { flex: 1, gap: 2 },
+  far: { color: colors.muted },
+  nobodyNear: { marginTop: 16, fontSize: 15, lineHeight: 21, color: colors.muted },
 });

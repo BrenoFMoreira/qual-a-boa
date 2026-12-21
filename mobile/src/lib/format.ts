@@ -27,14 +27,6 @@ export function formatTimeLeft(expiresAt: string, now: Date): string {
   return rest === 0 ? `some em ${hours}h` : `some em ${hours}h${String(rest).padStart(2, "0")}`;
 }
 
-/** Fração de vida que ainda resta ao post (1 = acabou de sair, 0 = sumiu). */
-export function getLifeLeft(createdAt: string, expiresAt: string, now: Date): number {
-  const start = new Date(createdAt).getTime();
-  const end = new Date(expiresAt).getTime();
-  if (end <= start) return 0;
-  return Math.min(1, Math.max(0, (end - now.getTime()) / (end - start)));
-}
-
 /** "Bombando · 4 posts", "De boa · 1 post" ou "Parado por enquanto" (para listas curtas). */
 export function formatHeat(activePostCount: number, vibeLabel: string | null): string {
   if (activePostCount === 0 || vibeLabel === null) return "Parado por enquanto";

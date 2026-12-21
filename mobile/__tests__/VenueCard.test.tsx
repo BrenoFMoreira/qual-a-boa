@@ -16,15 +16,15 @@ const venue: Venue = {
 describe("VenueCard", () => {
   it("mostra nome, categoria, bairro, posts ativos e animação", async () => {
     await render(<VenueCard venue={venue} activePostCount={3} averageVibe={2.6} />);
-    expect(screen.getByText("BAR DO TESTE")).toBeOnTheScreen();
+    expect(screen.getByText("Bar do Teste")).toBeOnTheScreen();
     expect(screen.getByText("Bar · Savassi")).toBeOnTheScreen();
-    expect(screen.getByText("BOMBANDO · 3 POSTS")).toBeOnTheScreen();
+    expect(screen.getByText("Bombando · 3 posts")).toBeOnTheScreen();
     expect(screen.getByLabelText("Bombando")).toBeOnTheScreen();
   });
 
-  it("mostra 'Parado por enquanto' quando não há posts ativos", async () => {
+  it("sem posts ativos, as barrinhas ficam apagadas", async () => {
     await render(<VenueCard venue={venue} activePostCount={0} averageVibe={null} />);
-    expect(screen.getByText("PARADO POR ENQUANTO")).toBeOnTheScreen();
+    expect(screen.getByLabelText("Parado")).toBeOnTheScreen();
   });
 
   it("avisa o pai quando é tocado", async () => {
@@ -43,11 +43,6 @@ describe("VenueCard", () => {
     await render(<VenueCard venue={withHours} activePostCount={2} averageVibe={3} />);
     expect(screen.getByText("Fecha em 25 min (às 00:00)")).toBeOnTheScreen();
     jest.useRealTimers();
-  });
-
-  it("mostra a posição com dois dígitos, como num pôster", async () => {
-    await render(<VenueCard venue={venue} position={1} activePostCount={2} averageVibe={2} />);
-    expect(screen.getByText("01")).toBeOnTheScreen();
   });
 
   it("sem horário cadastrado não mostra aviso", async () => {

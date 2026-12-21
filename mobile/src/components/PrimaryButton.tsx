@@ -1,29 +1,26 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
 import { Icon, type IconName } from "@/components/Icon";
-import { colors, fonts, heat } from "@/constants/theme";
+import { colors, radius } from "@/constants/theme";
 
-type Variant = "hot" | "paper" | "outline";
+type Variant = "primary" | "secondary";
 
 type PrimaryButtonProps = {
   label: string;
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
-  /** hot = vermelho (ação principal), paper = papel, outline = só contorno. */
+  /** primary = branco (ação principal da tela), secondary = cinza escuro. */
   variant?: Variant;
   icon?: IconName;
-  /** Botão grande com a fonte de pôster (ex.: "POSTAR"). */
-  big?: boolean;
 };
 
-const LOOK: Record<Variant, { bg: string; fg: string; border: string }> = {
-  hot: { bg: heat[3], fg: colors.background, border: heat[3] },
-  paper: { bg: colors.text, fg: colors.background, border: colors.text },
-  outline: { bg: "transparent", fg: colors.text, border: colors.lineStrong },
+const LOOK: Record<Variant, { bg: string; fg: string }> = {
+  primary: { bg: colors.text, fg: colors.background },
+  secondary: { bg: colors.surfaceHigh, fg: colors.text },
 };
 
-export function PrimaryButton({ label, onPress, loading = false, disabled = false, variant = "hot", icon, big = false }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, loading = false, disabled = false, variant = "primary", icon }: PrimaryButtonProps) {
   const look = LOOK[variant];
   const isDisabled = loading || disabled;
   return (
@@ -33,19 +30,14 @@ export function PrimaryButton({ label, onPress, loading = false, disabled = fals
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ busy: loading, disabled: isDisabled }}
-      style={({ pressed }) => [
-        styles.button,
-        big && styles.big,
-        { backgroundColor: look.bg, borderColor: look.border },
-        (pressed || isDisabled) && styles.pressed,
-      ]}
+      style={({ pressed }) => [styles.button, { backgroundColor: look.bg }, (pressed || isDisabled) && styles.pressed]}
     >
       {loading ? (
         <ActivityIndicator color={look.fg} />
       ) : (
         <>
           {icon ? <Icon name={icon} size={17} color={look.fg} /> : null}
-          <Text style={[big ? styles.bigText : styles.text, { color: look.fg }]}>{label.toUpperCase()}</Text>
+          <Text style={[styles.text, { color: look.fg }]}>{label}</Text>
         </>
       )}
     </Pressable>
@@ -54,16 +46,14 @@ export function PrimaryButton({ label, onPress, loading = false, disabled = fals
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
+    minHeight: 50,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
     paddingHorizontal: 18,
-    borderWidth: 1,
+    borderRadius: radius.medium,
   },
-  big: { minHeight: 56 },
   pressed: { opacity: 0.6 },
-  text: { fontFamily: fonts.label, fontSize: 13, letterSpacing: 1 },
-  bigText: { fontFamily: fonts.display, fontSize: 24, letterSpacing: 0.5 },
+  text: { fontSize: 16, fontWeight: "600" },
 });

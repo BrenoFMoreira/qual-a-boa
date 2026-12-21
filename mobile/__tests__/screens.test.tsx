@@ -86,17 +86,17 @@ beforeEach(() => {
 describe("tela inicial (mapa + gaveta)", () => {
   it("mostra a marca e o mais quente na gaveta; puxar abre o ranking completo", async () => {
     await render(<HomeScreen />);
-    expect(await screen.findByText("BOMBANDO AGORA")).toBeOnTheScreen();
-    expect(screen.getByText("LUA ROXA CLUB")).toBeOnTheScreen();
+    expect(await screen.findByText("Rolando agora")).toBeOnTheScreen();
+    expect(screen.getByText("Lua Roxa Club")).toBeOnTheScreen();
     // A Esquina está parada → não aparece na gaveta fechada.
-    expect(screen.queryByText("ESQUINA DE LOURDES")).toBeNull();
+    expect(screen.queryByText("Esquina de Lourdes")).toBeNull();
 
-    await fireEvent.press(screen.getByRole("button", { name: "Abrir o ranking completo" }));
-    expect(screen.getByText("ESQUINA DE LOURDES")).toBeOnTheScreen();
-    expect(screen.getByText("BOMBANDO · 2 POSTS")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Abrir a lista completa" }));
+    expect(screen.getByText("Esquina de Lourdes")).toBeOnTheScreen();
+    expect(screen.getByText("Bombando · 2 posts")).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole("button", { name: "BAR" }));
-    expect(screen.queryByText("LUA ROXA CLUB")).toBeNull();
+    await fireEvent.press(screen.getByRole("button", { name: "Bar" }));
+    expect(screen.queryByText("Lua Roxa Club")).toBeNull();
   });
 });
 
@@ -104,10 +104,10 @@ describe("tela do local", () => {
   it("mostra nome, calor, posts com contagem regressiva e o botão de postar", async () => {
     mockParams = { id: "lua" };
     await render(<VenueScreen />);
-    expect(await screen.findByText("LUA ROXA CLUB")).toBeOnTheScreen();
-    expect(screen.getAllByText("BOMBANDO").length).toBe(3); // o local + os 2 posts
+    expect(await screen.findByText("Lua Roxa Club")).toBeOnTheScreen();
+    expect(screen.getAllByText("Bombando").length).toBe(3); // o local + os 2 posts
     expect(screen.getByText("Pista cheia")).toBeOnTheScreen();
-    expect(screen.getByText(/^SOME EM 1H4[78]$/)).toBeOnTheScreen();
+    expect(screen.getByText(/^some em 1h4[78]$/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Tá rolando? Posta aí" }));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/postar/[venueId]", params: { venueId: "lua" } });
   });
@@ -126,10 +126,10 @@ describe("tela Postar (onde você está?)", () => {
 describe("tela do perfil", () => {
   it("mostra o título exibido como carimbo e esconde o nome do título secreto", async () => {
     await render(<ProfileScreen />);
-    expect(await screen.findByText("@BRENO")).toBeOnTheScreen();
-    expect(screen.getAllByText("RAINHA BALADEIRA").length).toBeGreaterThan(0);
-    expect(screen.getByText("1 TÍTULO SECRETO")).toBeOnTheScreen();
-    expect(screen.queryByText("SEGREDO")).toBeNull();
+    expect(await screen.findByText("@breno")).toBeOnTheScreen();
+    expect(screen.getAllByText("Rainha baladeira").length).toBeGreaterThan(0);
+    expect(screen.getByText("1 título secreto")).toBeOnTheScreen();
+    expect(screen.queryByText("Segredo")).toBeNull();
     expect(screen.getByText("Faltam 60 pontos para Figurinha carimbada")).toBeOnTheScreen();
   });
 });

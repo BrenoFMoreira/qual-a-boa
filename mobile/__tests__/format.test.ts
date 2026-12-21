@@ -1,4 +1,4 @@
-import { formatActivity, formatHeat, formatTimeAgo, formatTimeLeft, getLifeLeft } from "@/lib/format";
+import { formatActivity, formatHeat, formatTimeAgo, formatTimeLeft } from "@/lib/format";
 
 const NOW = new Date("2026-10-18T23:00:00.000Z");
 
@@ -36,15 +36,6 @@ describe("formatTimeLeft", () => {
     [-5, "sumindo"],
   ])("%p minutos → %p", (minutes, expected) => {
     expect(formatTimeLeft(minutesAhead(minutes), NOW)).toBe(expected);
-  });
-});
-
-describe("getLifeLeft", () => {
-  const created = minutesAgo(30);
-  const expires = new Date(new Date(created).getTime() + 120 * 60_000).toISOString();
-  it("30 min de 2h → 75% restante", () => expect(getLifeLeft(created, expires, NOW)).toBeCloseTo(0.75));
-  it("nunca passa de 0 a 1", () => {
-    expect(getLifeLeft(created, minutesAgo(1), NOW)).toBe(0);
   });
 });
 

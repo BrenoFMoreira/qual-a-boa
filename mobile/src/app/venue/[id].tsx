@@ -1,5 +1,4 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,9 +9,10 @@ import { Icon } from "@/components/Icon";
 import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { PostItem } from "@/components/PostItem";
+import { VenueAvatar } from "@/components/VenueAvatar";
 import { CATEGORY_LABELS, VIBE_LABELS } from "@/constants/labels";
 import { POST_DURATION_HOURS } from "@/constants/rules";
-import { colors, fonts, heat, type } from "@/constants/theme";
+import { colors, radius, type } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
 import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/lib/directions";
 import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
@@ -96,7 +96,6 @@ export default function VenueScreen() {
   const { venue, activePosts, loadedAt } = state;
   const vibe = averageVibe(activePosts);
   const level = vibe === null ? 0 : toVibeLevel(vibe);
-  const tint = level === 0 ? colors.lineStrong : heat[level];
   const opening = getOpeningStatus(venue.hours, loadedAt);
   const today = getBhWeekday(loadedAt);
   const weekdays = [1, 2, 3, 4, 5, 6, 0];
@@ -104,27 +103,28 @@ export default function VenueScreen() {
   return (
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
-        {/* Topo tingido pela cor do calor do local (como o Spotify faz com a capa do álbum). */}
-        <LinearGradient
-          colors={[`${tint}99`, `${tint}33`, `${tint}00`]}
-          style={[styles.hero, { paddingTop: insets.top + 4 }]}
-        >
+        <View style={[styles.hero, { paddingTop: insets.top + 4 }]}>
           <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} style={styles.back}>
             <Icon name="back" size={24} />
           </Pressable>
-          <Text style={styles.kicker}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`.toUpperCase()}</Text>
-          <Text style={styles.name}>{venue.name.toUpperCase()}</Text>
+          <View style={styles.identity}>
+            <VenueAvatar category={venue.category} level={level} size={64} />
+            <View style={styles.identityText}>
+              <Text style={type.title}>{venue.name}</Text>
+              <Text style={type.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
+            </View>
+          </View>
           <Text style={styles.address}>{venue.address}</Text>
           {opening && opening.state !== "closing-soon" ? (
             <OpeningStatusText hours={venue.hours} now={loadedAt} style={styles.opening} />
           ) : null}
-        </LinearGradient>
+        </View>
 
         {opening?.state === "closing-soon" ? (
           <View style={styles.closing} accessibilityRole="alert">
-            <Icon name="clock" size={22} color={colors.background} />
+            <Icon name="clock" size={20} color={colors.text} />
             <View style={styles.flexShrink}>
-              <Text style={styles.closingTitle}>{opening.message.toUpperCase()}</Text>
+              <Text style={styles.closingTitle}>{opening.message}</Text>
               <Text style={styles.closingText}>Ainda dá tempo, mas corre.</Text>
             </View>
           </View>
@@ -133,24 +133,24 @@ export default function VenueScreen() {
         <View style={styles.section}>
           <View style={styles.vibeRow}>
             <View style={styles.flexShrink}>
-              <Text style={[styles.vibeLabel, { color: level === 0 ? colors.muted : heat[level] }]}>
-                {level === 0 ? "PARADO" : VIBE_LABELS[level].toUpperCase()}
+              <Text style={type.name}>
+                {level === 0 ? "Parado" : VIBE_LABELS[level]}
               </Text>
-              <Text style={styles.vibeMeta}>{formatActivity(activePosts.length)}</Text>
+              {level > 0 ? <Text style={type.meta}>{formatActivity(activePosts.length)}</Text> : null}
             </View>
-            <HeatBar level={level} width={30} height={10} />
+            <HeatBar level={level} />
           </View>
 
           <View style={styles.actions}>
             <View style={styles.action}>
-              <PrimaryButton label="Como chegar" icon="directions" variant="paper" onPress={() => openDirections(venue)} />
+              <PrimaryButton label="Como chegar" icon="directions" variant="secondary" onPress={() => openDirections(venue)} />
             </View>
             {venue.instagram ? (
               <View style={styles.action}>
                 <PrimaryButton
                   label="Instagram"
                   icon="camera"
-                  variant="outline"
+                  variant="secondary"
                   onPress={() => Linking.openURL(`https://www.instagram.com/${venue.instagram}/`)}
                 />
               </View>
@@ -159,7 +159,7 @@ export default function VenueScreen() {
 
           {venue.hours && venue.hours.length > 0 ? (
             <>
-              <Text style={[type.label, styles.sectionLabel]}>HORÁRIO</Text>
+              <Text style={[type.heading, styles.sectionLabel]}>Horário</Text>
               {getWeeklyHours(venue.hours).map((day, index) => {
                 const isToday = weekdays[index] === today;
                 return (
@@ -174,7 +174,7 @@ export default function VenueScreen() {
             </>
           ) : null}
 
-          <Text style={[type.label, styles.sectionLabel]}>O QUE ESTÃO DIZENDO</Text>
+          <Text style={[type.heading, styles.sectionLabel]}>O que estão dizendo</Text>
           {activePosts.length === 0 ? (
             <Text style={styles.empty}>{`Ninguém postou aqui nas últimas ${POST_DURATION_HOURS} horas.`}</Text>
           ) : (
@@ -186,7 +186,6 @@ export default function VenueScreen() {
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <PrimaryButton
           label="Tá rolando? Posta aí"
-          big
           onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
         />
       </View>
@@ -198,48 +197,42 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
   flexShrink: { flexShrink: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
-  hero: { paddingHorizontal: 20, paddingBottom: 20 },
-  back: { width: 44, height: 44, marginLeft: -10, justifyContent: "center", alignItems: "center" },
-  kicker: { marginTop: 4, fontFamily: fonts.label, fontSize: 12, letterSpacing: 1.5, color: colors.text },
-  name: { marginTop: 4, fontFamily: fonts.display, fontSize: 50, lineHeight: 54, color: colors.text },
-  address: { marginTop: 6, fontFamily: fonts.body, fontSize: 14, color: colors.text },
-  opening: { marginTop: 8, fontSize: 14, color: colors.text },
+  hero: { paddingHorizontal: 20, paddingBottom: 16 },
+  back: { width: 44, height: 44, marginLeft: -12, justifyContent: "center", alignItems: "center" },
+  identity: { marginTop: 4, flexDirection: "row", alignItems: "center", gap: 16 },
+  identityText: { flex: 1, gap: 2 },
+  address: { marginTop: 14, fontSize: 15, color: colors.soft },
+  opening: { marginTop: 4, fontSize: 15 },
   closing: {
     marginHorizontal: 20,
+    marginBottom: 12,
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    backgroundColor: heat[2],
+    borderRadius: radius.medium,
+    backgroundColor: colors.surface,
   },
-  closingTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.background },
-  closingText: { fontFamily: fonts.bold, fontSize: 13, color: colors.background },
+  closingTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  closingText: { marginTop: 2, fontSize: 14, color: colors.muted },
   section: { paddingHorizontal: 20 },
   vibeRow: {
-    paddingVertical: 14,
+    padding: 16,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderRadius: radius.medium,
+    backgroundColor: colors.surface,
   },
-  vibeLabel: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
-  vibeMeta: { marginTop: 2, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
-  actions: { marginTop: 14, flexDirection: "row", gap: 8 },
+  actions: { marginTop: 10, flexDirection: "row", gap: 10 },
   action: { flex: 1 },
-  sectionLabel: { marginTop: 24, marginBottom: 6 },
-  hoursRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
-  },
-  hoursDay: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
-  hoursText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  sectionLabel: { marginTop: 28, marginBottom: 8 },
+  hoursRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 },
+  hoursDay: { fontSize: 15, color: colors.muted },
+  hoursText: { fontSize: 15, color: colors.soft },
   hoursClosed: { color: colors.muted },
-  today: { fontFamily: fonts.label, color: colors.text },
-  empty: { paddingVertical: 14, fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  today: { fontWeight: "600", color: colors.text },
+  empty: { paddingVertical: 8, fontSize: 15, color: colors.muted },
   footer: {
     position: "absolute",
     left: 0,
@@ -248,7 +241,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     backgroundColor: colors.background,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
   },
 });

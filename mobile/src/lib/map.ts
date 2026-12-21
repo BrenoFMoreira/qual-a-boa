@@ -1,13 +1,13 @@
-import { heat } from "@/constants/theme";
+import { colors, heat } from "@/constants/theme";
 import { toVibeLevel } from "@/lib/posts";
 import type { VenueRanking } from "@/lib/ranking";
 import type { Venue } from "@/types/models";
 
 export type MarkerStatus = { label: string; color: string; isActive: boolean; level: 0 | 1 | 2 | 3 };
 
-// Cores dos marcadores: cinza = parado; amarelo/laranja/vermelho = de boa/animado/bombando.
+// Anel dos marcadores: cinza = parado; o mesmo verde suave, mais forte quanto mais animado.
 export const MARKER_COLORS = {
-  idle: "#3A3631",
+  idle: colors.faint,
   1: heat[1],
   2: heat[2],
   3: heat[3],

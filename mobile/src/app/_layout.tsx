@@ -1,41 +1,13 @@
-import { Anton_400Regular } from "@expo-google-fonts/anton";
-import {
-  Archivo_400Regular,
-  Archivo_500Medium,
-  Archivo_700Bold,
-  Archivo_800ExtraBold,
-} from "@expo-google-fonts/archivo";
-import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
-import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 
-import { colors, fonts } from "@/constants/theme";
+import { colors } from "@/constants/theme";
 import { AuthProvider, useSession } from "@/contexts/AuthContext";
 
-// Segura a tela de abertura até as fontes carregarem (sem "piscar" a fonte do sistema).
-SplashScreen.preventAutoHideAsync().catch(() => {});
-
-// Layout raiz: carrega as fontes e o AuthProvider "abraça" o app todo para
-// qualquer tela saber quem está logado.
+// Layout raiz: o AuthProvider "abraça" o app todo para qualquer tela saber
+// quem está logado. A fonte é a do próprio celular, então não há o que carregar.
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    Anton_400Regular,
-    Archivo_400Regular,
-    Archivo_500Medium,
-    Archivo_700Bold,
-    Archivo_800ExtraBold,
-  });
-  const ready = fontsLoaded || fontError !== null;
-
-  useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
-
-  if (!ready) return null;
-
   return (
     <AuthProvider>
       <RootStack />
@@ -65,7 +37,6 @@ function RootStack() {
         headerShown: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontFamily: fonts.label },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.background },
       }}

@@ -1,33 +1,37 @@
-import { StyleSheet, Text, View } from "react-native";
-import MapView, { Callout, Marker } from "react-native-maps";
+import { Platform, StyleSheet } from "react-native";
+import MapView, { Marker } from "react-native-maps";
 
-import { OpeningStatusText } from "@/components/OpeningStatusText";
-import { CATEGORY_LABELS } from "@/constants/labels";
-import { formatActivity } from "@/lib/format";
-
-import { colors, fonts } from "@/constants/theme";
+import { VenueMarker } from "@/components/VenueMarker";
 import { getMarkerStatus, getRegionForVenues } from "@/lib/map";
 import type { VenueRanking } from "@/lib/ranking";
 
-type VenueMapProps = {
+export type VenueMapProps = {
   rankings: VenueRanking[];
-  onOpenVenue: (venueId: string) => void;
-  /** Espaço que a gaveta e o topo ocupam, para o mapa não esconder locais embaixo deles. */
+  /** Tocou num marcador (id) ou no mapa vazio (null). */
+  onSelectVenue: (venueId: string | null) => void;
+  /** Espaço que o topo e a gaveta ocupam, para o mapa não esconder locais embaixo deles. */
   insets?: { top: number; bottom: number };
 };
 
-// Mapa nativo (Apple Maps no iPhone, sem custo e sem chave), com a aparência
-// de sempre do Apple Maps no modo escuro. A posição do usuário NÃO é mostrada:
-// a regra do app é ler a localização só na hora de postar.
-// A versão web fica em VenueMap.web.tsx.
-export function VenueMap({ rankings, onOpenVenue, insets }: VenueMapProps) {
+// Mapa nativo em tela cheia (Apple Maps no iPhone, sem custo e sem chave), na
+// versão "muted", que apaga as cores do mapa para os locais aparecerem.
+// A posição do usuário NÃO é mostrada: a regra do app é ler a localização só na
+// hora de postar. A versão web fica em VenueMap.web.tsx.
+export function VenueMap({ rankings, onSelectVenue, insets }: VenueMapProps) {
   return (
     <MapView
       style={StyleSheet.absoluteFill}
       initialRegion={getRegionForVenues(rankings.map((item) => item.venue))}
+      mapType={Platform.OS === "ios" ? "mutedStandard" : "standard"}
       userInterfaceStyle="dark"
       showsPointsOfInterests={false}
+      showsCompass={false}
+      toolbarEnabled={false}
       mapPadding={{ top: insets?.top ?? 0, bottom: insets?.bottom ?? 0, left: 0, right: 0 }}
+      onPress={(event) => {
+        // No iPhone, tocar num marcador também avisa o mapa: ignora esse aviso.
+        if (event.nativeEvent.action !== "marker-press") onSelectVenue(null);
+      }}
     >
       {rankings.map((item) => {
         const status = getMarkerStatus(item);
@@ -35,46 +39,16 @@ export function VenueMap({ rankings, onOpenVenue, insets }: VenueMapProps) {
           <Marker
             key={item.venue.id}
             coordinate={{ latitude: item.venue.latitude, longitude: item.venue.longitude }}
-            tracksViewChanges={false}
-            zIndex={status.isActive ? item.activePostCount + 1 : 0}
+            anchor={{ x: 0.5, y: 0.5 }}
+            tracksViewChanges={Platform.OS === "android"}
+            zIndex={status.level}
+            onPress={() => onSelectVenue(item.venue.id)}
             accessibilityLabel={`${item.venue.name}: ${status.isActive ? `${status.label} posts` : "parado"}`}
           >
-            {status.isActive ? (
-              <View style={[styles.bubble, { backgroundColor: status.color }]}>
-                <Text style={styles.bubbleText}>{status.label}</Text>
-              </View>
-            ) : (
-              <View style={styles.idleDot} />
-            )}
-            <Callout onPress={() => onOpenVenue(item.venue.id)}>
-              <View style={styles.callout}>
-                <Text style={styles.calloutTitle}>{item.venue.name.toUpperCase()}</Text>
-                <Text style={styles.calloutMeta}>{`${CATEGORY_LABELS[item.venue.category]} · ${item.venue.neighborhood}`}</Text>
-                <Text style={styles.calloutMeta}>{formatActivity(item.activePostCount)}</Text>
-                <OpeningStatusText hours={item.venue.hours} color={colors.background} style={styles.calloutMeta} />
-                <Text style={styles.calloutLink}>VER O LOCAL</Text>
-              </View>
-            </Callout>
+            <VenueMarker category={item.venue.category} level={status.level} />
           </Marker>
         );
       })}
     </MapView>
   );
 }
-
-const styles = StyleSheet.create({
-  bubble: {
-    minWidth: 30,
-    alignItems: "center",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderWidth: 2,
-    borderColor: colors.background,
-  },
-  bubbleText: { fontFamily: fonts.display, fontSize: 16, color: colors.background },
-  callout: { width: 210, padding: 4, gap: 2 },
-  calloutTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.background },
-  calloutMeta: { fontFamily: fonts.body, fontSize: 12, color: "#4A4640" },
-  calloutLink: { marginTop: 6, fontFamily: fonts.label, fontSize: 12, letterSpacing: 1, color: "#D9202C" },
-  idleDot: { width: 14, height: 14, backgroundColor: "#5E5952", borderWidth: 3, borderColor: colors.background },
-});

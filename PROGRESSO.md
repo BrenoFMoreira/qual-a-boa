@@ -9,14 +9,16 @@
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
 - **Fase:** ✅ Etapa 11 concluída (2026-12-20): **todas as etapas do plano estão prontas.** Próximos passos possíveis: títulos secretos (aguarda a lista do usuário), ajustes de conquistas/números que o usuário vai definir, e a lista 📌 "antes de publicar" (desligar `is_tester`, tirar o Instagram de teste).
-- **Repaginada visual aplicada no app (2026-12-20), aguardando o teste no iPhone.** Direção **pôster + mapa vivo** (proposta aprovada no painel https://claude.ai/artifact/JDoTDmFpmem9QsdDAU6Fpa).
-  - Tema em `mobile/src/constants/theme.ts`: fundo #0C0B0A, texto #F3EEE3, a única cor é o calor (#FFD23F / #FF9A1F / #FF2D3A). Fontes Anton (títulos) + Archivo (texto) via `@expo-google-fonts`, carregadas no `_layout.tsx` raiz. Ícones de traço (`components/Icon.tsx`, SF Symbols/Material). Nenhum emoji como ícone. Listas com filetes, cantos retos.
-  - Abas: **MAPA · POSTAR · PERFIL**. O mapa é a tela inicial, com a gaveta "Bombando agora" (puxar/tocar abre o ranking completo "Qual a boa agora", com filtro por categoria). A aba "Agora" e o arquivo `mapa.tsx` saíram.
-  - **Mapa com a aparência do Apple Maps de antes** (decisão do usuário em 2026-12-20: ele achou que as manchas de calor não combinariam). Só os balões mudaram de cor/fonte. Se no iPhone não combinar, rever.
-  - Botão central POSTAR → `app/postar/index.tsx` ("Onde você está?"): lê a localização (só na memória), lista os locais mais perto; a até 100 m libera, longe fica com cadeado. Depois vai para `postar/[venueId]` (clima + comentário). O servidor continua conferindo os 100 m.
-  - Página do local: topo tingido pela cor do calor (`expo-linear-gradient`), faixa laranja "FECHA EM X MIN", horário com "hoje", e cada post mostra a contagem "SOME EM 1H48".
-  - Ícone e splash refeitos no estilo pôster (script em scratchpad `make_icon_poster.py`, fonte Anton).
-  - Testes: 137 passando (novos: `geo.test.ts`, `screens.test.tsx` com as telas internas desenhadas com dados de exemplo).
+- **Visual minimalista (2ª versão, 2026-12-20), aguardando o teste no iPhone.** O usuário **rejeitou** a versão "pôster + mapa vivo" (amarelo/laranja/vermelho "parecia McDonald's", números quadrados no mapa, mapa espremido entre faixas, letras cortadas em cima). Não voltar a ela.
+  - Regra: nada de cor forte. Preto neutro, branco e cinza; a única cor é um verde suave (#9FDCC2) = "está rolando agora". Fonte do próprio celular, sem caixa alta, cantos redondos. Tudo em `mobile/src/constants/theme.ts`.
+  - O corte das letras vinha da fonte Anton com altura de linha pequena; Anton e Archivo foram removidas.
+  - Mapa em tela cheia (`mutedStandard` do Apple Maps, menos cor), com marca e filtros flutuando. Marcador = bolinha com o ícone da categoria e anel (`VenueMarker`/`VenueAvatar`); parado = ponto cinza. Sem números. Tocar num local mostra ele na gaveta (saiu o balão branco). O filtro vale para o mapa e para a lista.
+  - Movimento = três barrinhas tipo sinal de celular (`HeatBar`). A lista não tem mais numeração.
+  - Abas: **Mapa · + · Perfil**. O "+" abre `app/postar/index.tsx` ("Onde você está?") e depois `postar/[venueId]`. O servidor continua conferindo os 100 m.
+  - Ícone e splash refeitos (anel verde + barrinhas brancas).
+  - Na web (só desenvolvimento) os marcadores aparecem num fundo liso, para testar o toque.
+  - Testes: `tsc` ✅, 134 ✅, export iOS ✅; telas conferidas no navegador. **Falta ver no iPhone o mapa nativo com os marcadores.**
+  - Se o `tsc` reclamar da rota `/postar`, rode `npx expo customize tsconfig.json` (o servidor de desenvolvimento às vezes gera os tipos de rota errados).
   - ⚠️ Os prints e o GIF do README (`docs/media/`) ainda são do visual antigo: refazer depois que o usuário aprovar no iPhone.
   - Ideia guardada para depois: fotos nos posts (exige Storage no Supabase).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
