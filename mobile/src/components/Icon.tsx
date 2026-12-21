@@ -24,6 +24,8 @@ const ICONS = {
   pub: { ios: "mug", android: "sports_bar", web: "sports_bar" },
   show: { ios: "music.mic", android: "mic", web: "mic" },
   forward: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
+  more: { ios: "ellipsis", android: "more_horiz", web: "more_horiz" },
+  photo: { ios: "photo", android: "image", web: "image" },
   moon: { ios: "moon", android: "bedtime", web: "bedtime" },
 } as const;
 

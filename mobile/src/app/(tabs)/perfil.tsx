@@ -117,7 +117,7 @@ export default function ProfileScreen() {
           <Text style={type.name}>Seu estabelecimento</Text>
           {myVenues.map((venue) => (
             <Pressable
-              key={`${venue.status}-${venue.id}`}
+              key={venue.id}
               onPress={() => router.push({ pathname: "/venue/[id]", params: { id: venue.id } })}
               accessibilityRole="button"
               accessibilityLabel={`Abrir ${venue.name}`}
@@ -125,16 +125,13 @@ export default function ProfileScreen() {
             >
               <View style={styles.titleTexts}>
                 <Text style={type.body}>{venue.name}</Text>
-                <Text style={type.meta}>{venue.status === "manager" ? "Mudar foto e horário" : "Pedido em análise"}</Text>
+                <Text style={type.meta}>{venue.isActive ? "Mudar foto e horário" : "Fora do mapa"}</Text>
               </View>
               <Icon name="forward" size={16} color={colors.faint} />
             </Pressable>
           ))}
           {myVenues.length === 0 ? (
-            <>
-              <Text style={styles.venuesHint}>Diga qual é o seu local para administrar a foto e o horário.</Text>
-              <PrimaryButton label="Encontrar meu local" onPress={() => router.push("/estabelecimento")} />
-            </>
+            <Text style={styles.venuesHint}>O cadastro do local pelo app ainda está sendo feito.</Text>
           ) : null}
         </View>
       ) : null}

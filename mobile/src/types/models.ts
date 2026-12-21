@@ -15,6 +15,8 @@ export type Venue = {
   instagram?: string | null;
   /** Foto escolhida pelo estabelecimento (null = usa o ícone da categoria). */
   photoUrl?: string | null;
+  /** Mensalidade paga até esta data (null = local da equipe, não paga). */
+  activeUntil?: string | null;
   /** Horário de funcionamento (vazio = não informado). */
   hours?: VenueHours[];
 };
@@ -36,8 +38,22 @@ export type Post = {
   username: string;
   vibe: VibeLevel;
   comment: string | null; // opcional: null quando o usuário não escreve nada
+  /** Foto do story (caminho no armazenamento; null = post sem foto). */
+  photoPath: string | null;
   createdAt: string; // data ISO, ex.: "2026-10-18T23:00:00.000Z"
   expiresAt: string; // createdAt + 2h
+};
+
+/** Uma foto no ar: person = veio num post; house = story pago do estabelecimento. */
+export type Story = {
+  id: string;
+  kind: "person" | "house";
+  author: string | null; // null no story da casa
+  vibe: VibeLevel | null; // null no story da casa
+  text: string | null;
+  photoUrl: string;
+  createdAt: string;
+  isMine: boolean;
 };
 
 export type Title = {

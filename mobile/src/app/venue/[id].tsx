@@ -18,7 +18,7 @@ import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/l
 import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts, toVibeLevel } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
-import { fetchVenueRole, isVenueAccount, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult, type VenueRole } from "@/services/venue-admin";
+import { isVenueAccount, managesVenue, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult } from "@/services/venue-admin";
 import { fetchVenueById } from "@/services/venues";
 import type { Post, Venue } from "@/types/models";
 
@@ -28,7 +28,7 @@ type ScreenState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error" }
-  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; role: VenueRole; canPost: boolean };
+  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; isManager: boolean; canPost: boolean };
 
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,10 +41,10 @@ export default function VenueScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [venue, posts, role, isVenue] = await Promise.all([
+      const [venue, posts, isManager, isVenue] = await Promise.all([
         fetchVenueById(id),
         fetchActivePosts(id),
-        fetchVenueRole(id).catch((): VenueRole => "none"), // se falhar, a página abre do mesmo jeito
+        managesVenue(id).catch(() => false), // se falhar, a página abre do mesmo jeito
         isVenueAccount().catch(() => false),
       ]);
       if (venue === null) {
@@ -52,7 +52,7 @@ export default function VenueScreen() {
         return;
       }
       const loadedAt = new Date();
-      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, role, canPost: !isVenue });
+      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, isManager, canPost: !isVenue });
     } catch {
       setState({ status: "error" });
     }
@@ -130,7 +130,7 @@ export default function VenueScreen() {
     );
   }
 
-  const { venue, activePosts, loadedAt, role, canPost } = state;
+  const { venue, activePosts, loadedAt, isManager, canPost } = state;
   const vibe = averageVibe(activePosts);
   const level = vibe === null ? 0 : toVibeLevel(vibe);
   const opening = getOpeningStatus(venue.hours, loadedAt);
@@ -158,7 +158,7 @@ export default function VenueScreen() {
           ) : null}
         </View>
 
-        {role === "manager" ? (
+        {isManager ? (
           <View style={styles.manager}>
             <Text style={type.name}>Você administra este local</Text>
             <Text style={type.meta}>A foto aparece na lista, nesta página e no mapa quando tem gente postando.</Text>
@@ -250,18 +250,6 @@ export default function VenueScreen() {
           ) : (
             activePosts.map((post) => <PostItem key={post.id} post={post} now={loadedAt} />)
           )}
-
-          {role === "pending" ? (
-            <Text style={styles.claim}>Seu pedido para administrar este local está em análise.</Text>
-          ) : role === "candidate" ? (
-            <Text
-              style={styles.claim}
-              accessibilityRole="link"
-              onPress={() => router.push({ pathname: "/estabelecimento/[venueId]", params: { venueId: venue.id } })}
-            >
-              Este local é seu? <Text style={styles.claimLink}>Peça para administrar</Text>
-            </Text>
-          ) : null}
         </View>
       </ScrollView>
 
@@ -304,8 +292,6 @@ const styles = StyleSheet.create({
   managerActions: { marginTop: 10, flexDirection: "row", gap: 10 },
   managerHours: { marginTop: 6 },
   photoError: { marginTop: 6, fontSize: 14, color: colors.danger },
-  claim: { marginTop: 32, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
-  claimLink: { fontWeight: "600", color: colors.text },
   section: { paddingHorizontal: 20 },
   vibeRow: {
     padding: 16,

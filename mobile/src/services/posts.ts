@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type { Coordinates } from "@/services/location";
+import { discardStoryPhoto, uploadStoryPhoto, type Photo } from "@/services/photos";
 import type { Post, VibeLevel } from "@/types/models";
 
 // Posts "tá rolando" do banco. Criar post é SEMPRE pela função
@@ -12,12 +13,13 @@ type PostRow = {
   user_id: string;
   vibe: number;
   comment: string | null;
+  photo_path: string | null;
   created_at: string;
   expires_at: string;
   profiles: { username: string } | null;
 };
 
-const POST_COLUMNS = "id, venue_id, user_id, vibe, comment, created_at, expires_at, profiles(username)";
+const POST_COLUMNS = "id, venue_id, user_id, vibe, comment, photo_path, created_at, expires_at, profiles(username)";
 
 export function toPost(row: PostRow): Post {
   return {
@@ -27,6 +29,7 @@ export function toPost(row: PostRow): Post {
     username: row.profiles?.username ?? "alguém",
     vibe: row.vibe as VibeLevel,
     comment: row.comment,
+    photoPath: row.photo_path,
     createdAt: row.created_at,
     expiresAt: row.expires_at,
   };
@@ -56,6 +59,8 @@ export function translatePostError(message: string): string {
   if (message.includes("VENUE_ACCOUNT_CANNOT_POST")) return "Conta de estabelecimento não posta aqui.";
   if (message.includes("INVALID_LOCATION")) return "Não deu para confirmar sua localização. Tente de novo.";
   if (message.includes("POST_LIMIT_REACHED")) return "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!";
+  if (message.includes("row-level security")) return "Você já enviou muitas fotos hoje. Poste sem foto.";
+  if (message.includes("INVALID_PHOTO")) return "A foto não chegou. Tente de novo.";
   if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";
   if (message.includes("VENUE_NOT_FOUND")) return "Esse local não existe mais.";
   if (message.includes("comment_check")) return "O comentário pode ter no máximo 140 caracteres.";
@@ -74,14 +79,25 @@ export async function createPost(
   vibe: VibeLevel,
   comment: string,
   coords: Coordinates,
+  photo: Photo | null = null,
 ): Promise<CreatePostResult> {
+  let photoPath: string | null = null;
+  if (photo !== null) {
+    try {
+      photoPath = await uploadStoryPhoto(photo);
+    } catch (error) {
+      return { ok: false, error: translatePostError(error instanceof Error ? error.message : "") };
+    }
+  }
   const { error } = await supabase.rpc("create_post", {
     p_venue_id: venueId,
     p_vibe: vibe,
     p_latitude: coords.latitude,
     p_longitude: coords.longitude,
     p_comment: comment.trim() === "" ? null : comment.trim(),
+    p_photo_path: photoPath,
   });
-  if (error) return { ok: false, error: translatePostError(error.message) };
-  return { ok: true };
+  if (!error) return { ok: true };
+  if (photoPath !== null) await discardStoryPhoto(photoPath); // o post foi recusado: a foto não fica guardada
+  return { ok: false, error: translatePostError(error.message) };
 }

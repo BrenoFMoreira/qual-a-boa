@@ -55,6 +55,7 @@ describe("toVenue", () => {
       longitude: 0,
       instagram: "bardoteste",
       photo_path: "x/1.jpg",
+      active_until: null,
       venue_hours: [{ weekday: 5, opens_at: "18:00:00", closes_at: "01:00:00" }],
     });
     expect(venue.instagram).toBe("bardoteste");
@@ -66,7 +67,7 @@ describe("toVenue", () => {
     const { toVenue } = jest.requireActual("@/services/venues") as typeof import("@/services/venues");
     const venue = toVenue({
       id: "x", name: "Bar", category: "bar", neighborhood: "S", address: "R", latitude: 0, longitude: 0,
-      instagram: null, photo_path: null, venue_hours: null,
+      instagram: null, photo_path: null, active_until: null, venue_hours: null,
     });
     expect(venue.hours).toEqual([]);
     expect(venue.instagram).toBeNull();

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { isVenueActive } from "@/lib/venue-status";
 import type { Venue, VenueCategory, VenueHours } from "@/types/models";
 
 // Locais do Supabase, com Instagram e horário de funcionamento. Posts: services/posts.ts.
@@ -14,11 +15,12 @@ type VenueRow = {
   longitude: number;
   instagram: string | null;
   photo_path: string | null;
+  active_until: string | null;
   venue_hours: { weekday: number; opens_at: string; closes_at: string }[] | null;
 };
 
 const VENUE_COLUMNS =
-  "id, name, category, neighborhood, address, latitude, longitude, instagram, photo_path, venue_hours(weekday, opens_at, closes_at)";
+  "id, name, category, neighborhood, address, latitude, longitude, instagram, photo_path, active_until, venue_hours(weekday, opens_at, closes_at)";
 
 export function toVenue(row: VenueRow): Venue {
   return {
@@ -31,16 +33,19 @@ export function toVenue(row: VenueRow): Venue {
     longitude: row.longitude,
     instagram: row.instagram,
     photoUrl: row.photo_path ? supabase.storage.from("venue-photos").getPublicUrl(row.photo_path).data.publicUrl : null,
+    activeUntil: row.active_until,
     hours: (row.venue_hours ?? []).map(
       (item): VenueHours => ({ weekday: item.weekday, opensAt: item.opens_at, closesAt: item.closes_at }),
     ),
   };
 }
 
+/** Os locais que aparecem no app. O dono recebe também o seu atrasado, que fica fora da lista. */
 export async function fetchVenues(): Promise<Venue[]> {
   const { data, error } = await supabase.from("venues").select(VENUE_COLUMNS).order("name");
   if (error) throw new Error(`Erro ao carregar locais: ${error.message}`);
-  return (data as unknown as VenueRow[]).map(toVenue);
+  const now = new Date();
+  return (data as unknown as VenueRow[]).map(toVenue).filter((venue) => isVenueActive(venue.activeUntil, now));
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

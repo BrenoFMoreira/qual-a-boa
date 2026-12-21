@@ -1,4 +1,4 @@
-import { fetchMyVenues, fetchVenueRole, removeVenuePhoto, saveVenueHours, saveVenuePhoto, translateAdminError } from "@/services/venue-admin";
+import { fetchMyVenues, managesVenue, removeVenuePhoto, saveVenueHours, saveVenuePhoto, translateAdminError } from "@/services/venue-admin";
 
 const mockRpc = jest.fn();
 const mockUpload = jest.fn();
@@ -35,26 +35,11 @@ beforeEach(() => {
   mockUpload.mockResolvedValue({ error: null });
 });
 
-describe("fetchVenueRole", () => {
-  it("administrador, pedido em análise ou pessoa comum", async () => {
-    expect(await fetchVenueRole("v")).toBe("none");
-    mockRows = { profiles: [{ account_type: "person" }] };
-    expect(await fetchVenueRole("v")).toBe("none");
-    mockRows = { profiles: [{ account_type: "venue" }] };
-    expect(await fetchVenueRole("v")).toBe("candidate");
-    mockRows = { venue_claims: [{ id: "c" }] };
-    expect(await fetchVenueRole("v")).toBe("pending");
-    mockRows = { venue_managers: [{ venue_id: "v" }] };
-    expect(await fetchVenueRole("v")).toBe("manager");
-  });
-});
-
-it("fetchMyVenues junta os que administra e os pedidos em análise", async () => {
-  mockRows = { venue_managers: [{ venues: { id: "a", name: "Bar A" } }], venue_claims: [{ venues: { id: "b", name: "Bar B" } }] };
-  expect(await fetchMyVenues()).toEqual([
-    { id: "a", name: "Bar A", status: "manager" },
-    { id: "b", name: "Bar B", status: "pending" },
-  ]);
+it("managesVenue e fetchMyVenues", async () => {
+  expect(await managesVenue("v")).toBe(false);
+  mockRows = { venue_managers: [{ venues: { id: "a", name: "Bar A", active_until: "2020-01-01T00:00:00Z" } }] };
+  expect(await managesVenue("a")).toBe(true);
+  expect(await fetchMyVenues()).toEqual([{ id: "a", name: "Bar A", isActive: false }]);
 });
 
 it("saveVenueHours manda no formato do banco", async () => {
@@ -89,8 +74,8 @@ it("removeVenuePhoto volta para o ícone", async () => {
 });
 
 it.each([
-  ["TOO_MANY_CLAIMS", "Você já tem 3 pedidos em análise. Aguarde a resposta."],
-  ["venue_claims_message_check", "Escreva entre 10 e 300 caracteres."],
+  ["CNPJ_IN_USE", "Esse CNPJ já tem um local cadastrado."],
+  ["INVALID_CNPJ", "Confira o CNPJ."],
   ["outra coisa", "Não deu certo. Tente de novo."],
 ])("translateAdminError(%p)", (message, expected) => {
   expect(translateAdminError(message)).toBe(expected);

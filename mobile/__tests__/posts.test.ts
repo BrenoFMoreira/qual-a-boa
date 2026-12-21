@@ -14,6 +14,7 @@ function makePost(minutesAgo: number, overrides: Partial<Post> = {}): Post {
     username: "teste",
     vibe: 2,
     comment: null,
+    photoPath: null,
     createdAt: createdAt.toISOString(),
     expiresAt: getExpiresAt(createdAt).toISOString(),
     ...overrides,

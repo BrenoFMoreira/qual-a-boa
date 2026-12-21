@@ -3,6 +3,8 @@ import { createPost, formatDistance, toPost, translatePostError } from "@/servic
 const HERE = { latitude: -19.9389, longitude: -43.9346 };
 
 const mockRpc = jest.fn();
+jest.mock("@/services/photos", () => ({ uploadStoryPhoto: async () => "u/1.jpg", discardStoryPhoto: (path: string) => mockDiscard(path) }));
+const mockDiscard = jest.fn();
 jest.mock("@/lib/supabase", () => ({
   supabase: { rpc: (...args: unknown[]) => mockRpc(...args) },
 }));
@@ -17,6 +19,7 @@ describe("toPost", () => {
       user_id: "u1",
       vibe: 3,
       comment: null,
+      photo_path: null,
       created_at: "2026-12-20T22:00:00Z",
       expires_at: "2026-12-21T00:00:00Z",
       profiles: { username: "ana.bh" },
@@ -28,6 +31,7 @@ describe("toPost", () => {
       username: "ana.bh",
       vibe: 3,
       comment: null,
+      photoPath: null,
       createdAt: "2026-12-20T22:00:00Z",
       expiresAt: "2026-12-21T00:00:00Z",
     });
@@ -38,13 +42,20 @@ describe("createPost", () => {
   it("chama a função do servidor com comentário aparado", async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null });
     expect(await createPost("v1", 2, "  Lotado!  ", HERE)).toEqual({ ok: true });
-    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 2, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: "Lotado!" });
+    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 2, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: "Lotado!", p_photo_path: null });
   });
 
   it("comentário vazio vai como null", async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null });
     await createPost("v1", 1, "   ", HERE);
-    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 1, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: null });
+    expect(mockRpc).toHaveBeenCalledWith("create_post", { p_venue_id: "v1", p_vibe: 1, p_latitude: -19.9389, p_longitude: -43.9346, p_comment: null, p_photo_path: null });
+  });
+
+  it("post recusado: apaga a foto que já tinha subido", async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: "VENUE_CLOSED" } });
+    await createPost("v1", 3, "", HERE, { uri: "x", base64: "x" });
+    expect(mockRpc.mock.calls[0][1].p_photo_path).toBe("u/1.jpg");
+    expect(mockDiscard).toHaveBeenCalledWith("u/1.jpg");
   });
 
   it("traduz o limite de 2 posts", async () => {

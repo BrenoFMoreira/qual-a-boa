@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { normalizeUsername } from "@/lib/validation";
 import type { AccountType, LevelInfo, Profile, Title } from "@/types/models";
 
 /** Linha de profiles + campo calculado current_streak + títulos desbloqueados. */
@@ -60,6 +61,17 @@ export async function selectTitle(titleId: string | null): Promise<{ ok: true } 
   if (!error) return { ok: true };
   if (error.message.includes("TITLE_LOCKED")) return { ok: false, error: "Esse título ainda está bloqueado." };
   return { ok: false, error: "Não deu para trocar o título. Tente de novo." };
+}
+
+/** Troca o nome que aparece nos posts. */
+export async function updateUsername(username: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return { ok: false, error: "Sua sessão expirou. Entre de novo." };
+  const { error } = await supabase.from("profiles").update({ username: normalizeUsername(username) }).eq("id", userId);
+  if (!error) return { ok: true };
+  if (error.code === "23505") return { ok: false, error: "Esse nome já existe. Escolha outro." };
+  return { ok: false, error: "Não deu para trocar o nome. Tente de novo." };
 }
 
 /** Escada de níveis (configurável no banco). */

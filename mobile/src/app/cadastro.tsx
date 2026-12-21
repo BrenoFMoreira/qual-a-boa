@@ -6,11 +6,11 @@ import { EmptyState } from "@/components/EmptyState";
 import { FormField } from "@/components/FormField";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { colors, radius, type } from "@/constants/theme";
-import { validateEmail, validatePassword, validateUsername } from "@/lib/validation";
-import { isUsernameAvailable, signUp } from "@/services/auth";
+import { validateEmail, validatePassword } from "@/lib/validation";
+import { signUp } from "@/services/auth";
 import type { AccountType } from "@/types/models";
 
-type Errors = { username?: string | null; email?: string | null; password?: string | null; form?: string | null };
+type Errors = { email?: string | null; password?: string | null; form?: string | null };
 
 const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
   { value: "person", label: "Quero sair" },
@@ -19,7 +19,6 @@ const ACCOUNT_TYPES: { value: AccountType; label: string }[] = [
 
 export default function SignUpScreen() {
   const [accountType, setAccountType] = useState<AccountType>("person");
-  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -28,20 +27,15 @@ export default function SignUpScreen() {
 
   async function handleSubmit() {
     const found: Errors = {
-      username: validateUsername(username),
       email: validateEmail(email),
       password: validatePassword(password),
     };
     setErrors(found);
-    if (found.username || found.email || found.password) return;
+    if (found.email || found.password) return;
 
     setIsSubmitting(true);
     try {
-      if (!(await isUsernameAvailable(username))) {
-        setErrors({ username: "Esse nome de usuário já existe. Escolha outro." });
-        return;
-      }
-      const result = await signUp(email, password, username, accountType);
+      const result = await signUp(email, password, accountType);
       if (!result.ok) setErrors({ form: result.error });
       else if (result.needsEmailConfirmation) setConfirmationSentTo(email.trim());
       // Sem confirmação: a sessão já existe e o layout leva para as abas.
@@ -90,11 +84,10 @@ export default function SignUpScreen() {
         </View>
         <Text style={styles.subtitle}>
           {accountType === "person"
-            ? "Seu nome de usuário aparece nos posts."
-            : "Conta de estabelecimento: administre a foto e o horário do seu local. O tipo da conta não muda depois."}
+            ? "É só e-mail e senha para começar."
+            : "Conta de estabelecimento: para o dono do local. O tipo da conta não muda depois."}
         </Text>
 
-        <FormField label="Nome de usuário" value={username} onChangeText={setUsername} error={errors.username} placeholder="ex.: noturno.bh" maxLength={20} autoComplete="username-new" textContentType="username" />
         <FormField label="E-mail" value={email} onChangeText={setEmail} error={errors.email} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="voce@email.com" />
         <FormField label="Senha" value={password} onChangeText={setPassword} error={errors.password} secureTextEntry autoComplete="new-password" textContentType="newPassword" placeholder="Mínimo 8 caracteres" onSubmitEditing={handleSubmit} />
 

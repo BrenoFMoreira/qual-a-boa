@@ -42,6 +42,12 @@
   - **Story do estabelecimento:** com o selo "Publicidade", fora do medidor de movimento.
   - **Burlar com conta de pessoa:** não dá para impedir 100%. O que segura: 100 m, 2 posts a cada 2 h, sem foto e sem selo. Com o plano, o que se paga é a administração, que conta de pessoa não tem.
   - **Apple:** anúncio vendido e exibido no mesmo app exige compra dentro do app (regra 3.1.3(g)), com comissão. No Brasil as regras mudaram em 2026: conferir a tabela oficial antes de fechar o preço. Publicar exige conta paga de desenvolvedor.
+- **EM ANDAMENTO: stories com foto + cadastro do próprio estabelecimento (pedido do usuário em 2026-12-20).** Substitui o plano acima e o "Encontrar meu local".
+  - **Pronto no servidor** (migrações 20 e 21; 33 checagens com tudo desfeito ✅): `register_venue` (nome, tipo, endereço, CNPJ obrigatório, inclusive o novo com letras; 1 local por conta), local só aparece com a mensalidade em dia (`venues.active_until`; null = local da equipe), foto no post da pessoa (`create_post` com `p_photo_path`, some em 2 h), story da casa (`create_venue_story`, 24 h, até 10 por dia, só em dia), `delete_story`, `report_story` (3 denúncias = sai do ar), bucket privado `stories`.
+  - **Pronto no app:** cadastro só com e-mail e senha (o banco cria um nome provisório) e os serviços `photos.ts`, `stories.ts`, `registerVenue`, `updateUsername`, `lib/cnpj.ts`.
+  - **Faltam as telas:** câmera na tela de postar (pessoa: só câmera), ver stories (`story/[venueId]`, com denunciar/apagar e selo "Publicidade"), faixa de stories na página do local, postar story da casa, formulário de cadastro do local (endereço → pino no mapa para confirmar) abrindo sozinho para conta sem local, tela da mensalidade de R$ 20 e trocar o nome no perfil.
+  - **Pagamento ainda não existe.** Enquanto isso, a equipe libera 30 dias com `select private.extend_venue('ID-DO-LOCAL');`.
+  - Pendência: apagar do armazenamento as fotos vencidas (já ficam invisíveis).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`

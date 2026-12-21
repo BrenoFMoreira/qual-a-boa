@@ -1,5 +1,6 @@
 import { closesNextDay, copyToOpenDays, maskTime, toWeekForm, validateWeek } from "@/lib/hours-form";
-import { matchesSearch } from "@/lib/search";
+import { isValidCnpj, maskCnpj } from "@/lib/cnpj";
+import { isVenueActive } from "@/lib/venue-status";
 
 const friday = { weekday: 5, opensAt: "18:00:00", closesAt: "01:00:00" };
 
@@ -36,9 +37,17 @@ describe("formulário de horário", () => {
   });
 });
 
-it("busca ignora acento, maiúscula e ordem", () => {
-  expect(matchesSearch("Galpão Noturno Centro", "galpao")).toBe(true);
-  expect(matchesSearch("Galpão Noturno Centro", "centro GALPÃO")).toBe(true);
-  expect(matchesSearch("Galpão Noturno Centro", "savassi")).toBe(false);
-  expect(matchesSearch("Galpão", "")).toBe(true);
+it("CNPJ: antigo, novo com letras, errado e repetido", () => {
+  expect(isValidCnpj("11.222.333/0001-81")).toBe(true);
+  expect(isValidCnpj("12ABC34501DE35")).toBe(true);
+  expect(isValidCnpj("11222333000182")).toBe(false);
+  expect(isValidCnpj("00000000000000")).toBe(false);
+  expect(maskCnpj("11222333000181")).toBe("11.222.333/0001-81");
+});
+
+it("mensalidade: sem data ou no futuro = no ar", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  expect(isVenueActive(null, now)).toBe(true);
+  expect(isVenueActive("2026-12-21T00:00:00Z", now)).toBe(true);
+  expect(isVenueActive("2026-12-20T00:00:00Z", now)).toBe(false);
 });

@@ -17,6 +17,7 @@ function makePost(id: string, venueId: string, minutesAgo: number, vibe: 1 | 2 |
     username: "teste",
     vibe,
     comment: null,
+    photoPath: null,
     createdAt: createdAt.toISOString(),
     expiresAt: getExpiresAt(createdAt).toISOString(),
   };
