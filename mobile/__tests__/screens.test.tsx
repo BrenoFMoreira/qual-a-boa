@@ -2,7 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react-nativ
 
 import HomeScreen from "@/app/(tabs)/index";
 import ProfileScreen from "@/app/(tabs)/perfil";
+import SignUpScreen from "@/app/cadastro";
 import ClaimVenueScreen from "@/app/estabelecimento/[venueId]";
+import VenueHoursScreen from "@/app/estabelecimento/horario/[venueId]";
+import FindMyVenueScreen from "@/app/estabelecimento/index";
 import PickVenueScreen from "@/app/postar/index";
 import VenueScreen from "@/app/venue/[id]";
 import type { LevelInfo, Post, Profile, Title, Venue } from "@/types/models";
@@ -14,6 +17,7 @@ const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGo
 let mockParams: Record<string, string> = {};
 
 jest.mock("expo-router", () => ({
+  Link: ({ children }: { children: React.ReactNode }) => require("react").createElement(require("react-native").Text, null, children),
   useRouter: () => mockRouter,
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (effect: () => void) => require("react").useEffect(effect, [effect]),
@@ -55,19 +59,25 @@ jest.mock("@/services/posts", () => ({
 }));
 const mockFetchRole = jest.fn(async () => "none");
 const mockSavePhoto = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
+const mockIsVenueAccount = jest.fn(async () => false);
+const mockSaveHours = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
+const mockFetchMyVenues = jest.fn(async (): Promise<unknown[]> => []);
 const mockRequestVenue = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
 jest.mock("@/services/venue-admin", () => ({
   fetchVenueRole: () => mockFetchRole(),
+  isVenueAccount: () => mockIsVenueAccount(),
   pickVenuePhoto: jest.fn(async () => "Zm90bw=="),
   saveVenuePhoto: (...args: unknown[]) => mockSavePhoto(...args),
   removeVenuePhoto: jest.fn(async () => ({ ok: true })),
+  fetchMyVenues: () => mockFetchMyVenues(),
+  saveVenueHours: (...args: unknown[]) => mockSaveHours(...args),
   requestVenue: (...args: unknown[]) => mockRequestVenue(...args),
 }));
 jest.mock("@/services/location", () => ({
   getCurrentCoordinates: jest.fn(async () => ({ ok: true, coords: { latitude: -19.9391, longitude: -43.9359 } })),
 }));
 
-const mockProfile: Profile = { id: "u", username: "breno", points: 90, level: 2, streakWeeks: 1, selectedTitleId: "rainha", unlockedTitleIds: ["rainha"] };
+const mockProfile: Profile = { id: "u", accountType: "person", username: "breno", points: 90, level: 2, streakWeeks: 1, selectedTitleId: "rainha", unlockedTitleIds: ["rainha"] };
 const mockTitles: Title[] = [
   { id: "rainha", name: "Rainha baladeira", description: "Check-in em 5 lugares diferentes", secret: false },
   { id: "rei", name: "Rei da noite", description: "Chegue ao nível 3", secret: false },
@@ -84,7 +94,12 @@ jest.mock("@/services/profile", () => ({
   fetchLevels: jest.fn(async () => mockLevels),
   selectTitle: jest.fn(async () => ({ ok: true })),
 }));
-jest.mock("@/services/auth", () => ({ signOut: jest.fn() }));
+const mockSignUp = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
+jest.mock("@/services/auth", () => ({
+  signOut: jest.fn(),
+  isUsernameAvailable: jest.fn(async () => true),
+  signUp: (...args: unknown[]) => mockSignUp(...args),
+}));
 
 // Desenhar telas inteiras é mais lento que os outros testes.
 jest.setTimeout(30_000);
@@ -160,7 +175,80 @@ describe("conta de estabelecimento", () => {
     await waitFor(() => expect(mockSavePhoto).toHaveBeenCalledWith("lua", "Zm90bw=="));
   });
 
-  it("pessoa comum não vê os botões de foto e pode pedir o local", async () => {
+  it("pessoa comum não vê nada de administração", async () => {
+    mockParams = { id: "lua" };
+    await render(<VenueScreen />);
+    expect(await screen.findByText("Lua Roxa Club")).toBeOnTheScreen();
+    expect(screen.queryByText(/Este local é seu/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mudar horário" })).toBeNull();
+  });
+
+  it("cadastro manda o tipo de conta escolhido", async () => {
+    await render(<SignUpScreen />);
+    await fireEvent.press(screen.getByRole("radio", { name: "Tenho um local" }));
+    await fireEvent.changeText(screen.getByLabelText("Nome de usuário"), "barteste");
+    await fireEvent.changeText(screen.getByLabelText("E-mail"), "bar@example.test");
+    await fireEvent.changeText(screen.getByLabelText("Senha"), "senha-de-teste");
+    await fireEvent.press(screen.getByRole("button", { name: "Criar conta" }));
+    await waitFor(() => expect(mockSignUp).toHaveBeenCalledWith("bar@example.test", "senha-de-teste", "barteste", "venue"));
+  });
+
+  it("busca o local sem ligar para acento e leva ao pedido", async () => {
+    await render(<FindMyVenueScreen />);
+    await fireEvent.changeText(await screen.findByLabelText("Buscar local"), "esquína");
+    expect(screen.queryByText("Lua Roxa Club")).toBeNull();
+    await fireEvent.press(await screen.findByRole("button", { name: "Este é o meu local: Esquina de Lourdes" }));
+    expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/estabelecimento/[venueId]", params: { venueId: "esquina" } });
+  });
+
+  it("muda o horário: abre um dia, digita e salva", async () => {
+    mockParams = { venueId: "lua" };
+    await render(<VenueHoursScreen />);
+    await fireEvent(await screen.findByLabelText("Sexta: aberto"), "valueChange", true);
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar horário" }));
+    expect(mockSaveHours).not.toHaveBeenCalled(); // faltou a hora
+    await fireEvent.changeText(screen.getByLabelText("Sexta: abre às"), "2200");
+    await fireEvent.changeText(screen.getByLabelText("Sexta: fecha às"), "0430");
+    expect(screen.getByText("do dia seguinte")).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole("button", { name: "Salvar horário" }));
+    await waitFor(() => expect(mockSaveHours).toHaveBeenCalledWith("lua", [{ weekday: 5, opensAt: "22:00", closesAt: "04:30" }]));
+    expect(mockRouter.back).toHaveBeenCalled();
+  });
+
+  it("perfil do estabelecimento: convida a achar o local; com local, mostra o atalho", async () => {
+    mockProfile.accountType = "venue";
+    try {
+      const first = await render(<ProfileScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Encontrar meu local" }));
+      expect(mockRouter.push).toHaveBeenCalledWith("/estabelecimento");
+      expect(screen.queryByText("Seus títulos")).toBeNull();
+      await first.unmount();
+      mockFetchMyVenues.mockResolvedValueOnce([{ id: "lua", name: "Lua Roxa Club", status: "manager" }]);
+      await render(<ProfileScreen />);
+      await fireEvent.press(await screen.findByRole("button", { name: "Abrir Lua Roxa Club" }));
+      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/venue/[id]", params: { id: "lua" } });
+    } finally {
+      mockProfile.accountType = "person";
+    }
+  });
+
+  it("conta de estabelecimento não posta como pessoa", async () => {
+    mockIsVenueAccount.mockResolvedValue(true);
+    try {
+      mockParams = { id: "lua" };
+      const first = await render(<VenueScreen />);
+      expect(await screen.findByText("Lua Roxa Club")).toBeOnTheScreen();
+      expect(screen.queryByRole("button", { name: "Tá rolando? Posta aí" })).toBeNull();
+      await first.unmount();
+      await render(<PickVenueScreen />);
+      expect(await screen.findByText("Só pessoas postam aqui")).toBeOnTheScreen();
+    } finally {
+      mockIsVenueAccount.mockResolvedValue(false);
+    }
+  });
+
+  it("estabelecimento sem local pode pedir pela página", async () => {
+    mockFetchRole.mockResolvedValueOnce("candidate");
     mockParams = { id: "lua" };
     await render(<VenueScreen />);
     await fireEvent.press(await screen.findByRole("link", { name: /Este local é seu/ }));

@@ -1,4 +1,4 @@
-import { fetchVenueRole, removeVenuePhoto, saveVenuePhoto, translateAdminError } from "@/services/venue-admin";
+import { fetchMyVenues, fetchVenueRole, removeVenuePhoto, saveVenueHours, saveVenuePhoto, translateAdminError } from "@/services/venue-admin";
 
 const mockRpc = jest.fn();
 const mockUpload = jest.fn();
@@ -10,10 +10,12 @@ jest.mock("expo-image-manipulator", () => ({ ImageManipulator: {}, SaveFormat: {
 jest.mock("@/lib/supabase", () => ({
   supabase: {
     rpc: (...args: unknown[]) => mockRpc(...args),
+    auth: { getSession: async () => ({ data: { session: { user: { id: "u" } } } }) },
     from: (table: string) => {
       const query: Record<string, unknown> = { data: mockRows[table] ?? [], error: null };
       query.select = () => query;
       query.eq = () => query;
+      query.maybeSingle = async () => ({ data: (mockRows[table] ?? [])[0] ?? null, error: null });
       return query;
     },
     storage: {
@@ -36,10 +38,30 @@ beforeEach(() => {
 describe("fetchVenueRole", () => {
   it("administrador, pedido em análise ou pessoa comum", async () => {
     expect(await fetchVenueRole("v")).toBe("none");
+    mockRows = { profiles: [{ account_type: "person" }] };
+    expect(await fetchVenueRole("v")).toBe("none");
+    mockRows = { profiles: [{ account_type: "venue" }] };
+    expect(await fetchVenueRole("v")).toBe("candidate");
     mockRows = { venue_claims: [{ id: "c" }] };
     expect(await fetchVenueRole("v")).toBe("pending");
     mockRows = { venue_managers: [{ venue_id: "v" }] };
     expect(await fetchVenueRole("v")).toBe("manager");
+  });
+});
+
+it("fetchMyVenues junta os que administra e os pedidos em análise", async () => {
+  mockRows = { venue_managers: [{ venues: { id: "a", name: "Bar A" } }], venue_claims: [{ venues: { id: "b", name: "Bar B" } }] };
+  expect(await fetchMyVenues()).toEqual([
+    { id: "a", name: "Bar A", status: "manager" },
+    { id: "b", name: "Bar B", status: "pending" },
+  ]);
+});
+
+it("saveVenueHours manda no formato do banco", async () => {
+  expect(await saveVenueHours("v", [{ weekday: 5, opensAt: "18:00", closesAt: "01:00" }])).toEqual({ ok: true });
+  expect(mockRpc).toHaveBeenCalledWith("set_venue_hours", {
+    p_venue_id: "v",
+    p_hours: [{ weekday: 5, opens_at: "18:00", closes_at: "01:00" }],
   });
 });
 

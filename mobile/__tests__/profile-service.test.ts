@@ -11,6 +11,7 @@ describe("toProfile", () => {
   it("usa a streak 'valendo agora' e lista os títulos desbloqueados", () => {
     const profile = toProfile({
       id: "u1",
+      account_type: "person",
       username: "breno",
       points: 60,
       level: 2,
@@ -20,6 +21,7 @@ describe("toProfile", () => {
     });
     expect(profile).toEqual({
       id: "u1",
+      accountType: "person",
       username: "breno",
       points: 60,
       level: 2,
@@ -31,7 +33,7 @@ describe("toProfile", () => {
 
   it("sem títulos → lista vazia", () => {
     const profile = toProfile({
-      id: "u1", username: "a", points: 0, level: 1, current_streak: 0, selected_title_id: null, user_titles: null,
+      id: "u1", account_type: "person", username: "a", points: 0, level: 1, current_streak: 0, selected_title_id: null, user_titles: null,
     });
     expect(profile.unlockedTitleIds).toEqual([]);
   });

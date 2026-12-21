@@ -47,8 +47,12 @@ export type Title = {
   secret: boolean; // easter egg: só aparece depois de desbloqueado
 };
 
+/** person = quem sai; venue = conta de estabelecimento. Escolhido no cadastro, não muda. */
+export type AccountType = "person" | "venue";
+
 export type Profile = {
   id: string;
+  accountType: AccountType;
   username: string;
   points: number;
   level: number;

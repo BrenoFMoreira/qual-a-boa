@@ -21,7 +21,7 @@
   - Se o `tsc` reclamar da rota `/postar`, rode `npx expo customize tsconfig.json` (o servidor de desenvolvimento às vezes gera os tipos de rota errados).
   - ⚠️ Os prints e o GIF do README (`docs/media/`) ainda são do visual antigo: refazer depois que o usuário aprovar no iPhone.
   - Ideia guardada para depois: fotos nos posts (exige Storage no Supabase).
-- **Conta de estabelecimento + post só com o local aberto (2026-12-20), aguardando o teste no iPhone.**
+- **Conta de estabelecimento + post só com o local aberto (2026-12-20) ✅ testado pelo usuário no iPhone.**
   - **Local fechado = post bloqueado**, conferido no servidor (`private.is_venue_open`, erro `VENUE_CLOSED`) e no app (botão travado na página do local, cadeado na lista de postar). Vale também para a conta de teste. Local sem nenhum horário cadastrado não bloqueia. Posts feitos antes de fechar continuam aparecendo até completar 2 h.
   - **Estabelecimento** = conta normal que administra um local (`venue_managers`). A pessoa toca em "Este local é seu?" no fim da página do local e manda um contato (`venue_claims`, até 3 pedidos em análise). A equipe confere e aprova no SQL Editor:
     - ver pedidos: `select c.id, v.name, p.username, c.message, c.created_at from public.venue_claims c join public.venues v on v.id = c.venue_id join public.profiles p on p.id = c.user_id where c.status = 'pending' order by c.created_at;`
@@ -29,8 +29,19 @@
     - recusar: `update public.venue_claims set status = 'rejected' where id = 'ID-DO-PEDIDO';`
     - tirar o acesso: `delete from public.venue_managers where venue_id = '...' and user_id = '...';`
   - **Foto:** quem administra vê "Escolher foto / Trocar foto / Remover" na página do local. A foto (512 px, JPEG, até 1 MB, sem os dados de localização) fica no bucket público `venue-photos/<id do local>/` e troca o ícone na bolinha (`venues.photo_path`). Sem foto, continua o ícone.
-  - Testes: 28 checagens no banco com tudo desfeito ✅ (horários na virada do dia, estranho não envia nem troca foto, dono não mexe em outro local, pedidos e donos invisíveis para os outros); advisor sem avisos novos além das funções `security definer` de propósito; `tsc` ✅, 147 testes ✅, export iOS ✅; telas conferidas no navegador. **Falta testar no iPhone: escolher e enviar uma foto de verdade.**
+  - Testes: 28 checagens no banco com tudo desfeito ✅ (horários na virada do dia, estranho não envia nem troca foto, dono não mexe em outro local, pedidos e donos invisíveis para os outros); advisor sem avisos novos além das funções `security definer` de propósito; `tsc` ✅, 147 testes ✅, export iOS ✅; telas conferidas no navegador.
   - A conta `breno` administra o Lua Roxa Club, para teste. 📌 Tirar antes de publicar.
+- **Conta de estabelecimento separada + horário editável (2026-12-20), aguardando o teste no iPhone.**
+  - No cadastro a pessoa escolhe "Quero sair" ou "Tenho um local" (`profiles.account_type` = `person`/`venue`; não muda depois). Contas antigas = `person`.
+  - Conta `venue`: Perfil > "Encontrar meu local" > pedido > aprovação da equipe. Só ela pode pedir (`NOT_VENUE_ACCOUNT`). Não tem pontos nem títulos e **não posta de graça** (`VENUE_ACCOUNT_CANNOT_POST`, trigger em `posts`).
+  - Quem administra muda o horário da semana (`set_venue_hours`; exige pelo menos 1 dia aberto).
+  - Testes: 19 checagens no banco com tudo desfeito ✅, advisor só com os avisos de propósito.
+- **PLANO, ainda não feito: Google, plano mensal e story pago (pedido do usuário em 2026-12-20).**
+  - **Horário do Google:** a Places API não deixa guardar o horário, só o `place_id`. Caminho: buscar na hora, mostrar como sugestão com o crédito "Google Maps", e o dono confere e salva. Alternativa a avaliar: Perfil da Empresa no Google (o dono autoriza os próprios dados). Custo: 1.000 buscas grátis por mês, depois US$ 20 por 1.000 (Place Details Enterprise). Precisa de conta no Google Cloud com cartão (só o usuário cria). Só serve com lugares reais.
+  - **Proposta de cobrança:** plano único de R$ 20/mês por local (foto, horário e stories). Local que não paga continua no mapa, só sem administração: sem os lugares, o app perde a graça para as pessoas.
+  - **Story do estabelecimento:** com o selo "Publicidade", fora do medidor de movimento.
+  - **Burlar com conta de pessoa:** não dá para impedir 100%. O que segura: 100 m, 2 posts a cada 2 h, sem foto e sem selo. Com o plano, o que se paga é a administração, que conta de pessoa não tem.
+  - **Apple:** anúncio vendido e exibido no mesmo app exige compra dentro do app (regra 3.1.3(g)), com comissão. No Brasil as regras mudaram em 2026: conferir a tabela oficial antes de fechar o preço. Publicar exige conta paga de desenvolvedor.
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`

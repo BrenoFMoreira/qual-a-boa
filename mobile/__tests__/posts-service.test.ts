@@ -61,6 +61,7 @@ describe("translatePostError", () => {
     ["NOT_AUTHENTICATED", "Sua sessão expirou. Entre de novo."],
     ["TOO_FAR:156", "Você está a 156 m daqui. Só dá para postar a até 100 m do local."],
     ["TOO_FAR:2340", "Você está a 2,3 km daqui. Só dá para postar a até 100 m do local."],
+    ["VENUE_ACCOUNT_CANNOT_POST", "Conta de estabelecimento não posta aqui."],
     ["VENUE_CLOSED", "O local está fechado agora. Dá para postar quando ele abrir."],
     ["INVALID_LOCATION", "Não deu para confirmar sua localização. Tente de novo."],
     ["VENUE_NOT_FOUND", "Esse local não existe mais."],

@@ -12,6 +12,7 @@ import { colors, radius, type } from "@/constants/theme";
 import { formatDistance, sortByDistance } from "@/lib/geo";
 import { getOpeningStatus, isClosedNow } from "@/lib/hours";
 import { getCurrentCoordinates } from "@/services/location";
+import { isVenueAccount } from "@/services/venue-admin";
 import { fetchVenues } from "@/services/venues";
 import type { Venue } from "@/types/models";
 
@@ -20,6 +21,7 @@ const MAX_ITEMS = 8;
 
 type ScreenState =
   | { status: "locating" }
+  | { status: "venue-account" }
   | { status: "denied" }
   | { status: "unavailable" }
   | { status: "error" }
@@ -36,6 +38,10 @@ export default function PickVenueScreen() {
   const locate = useCallback(async () => {
     setState({ status: "locating" });
     try {
+      if (await isVenueAccount()) {
+        setState({ status: "venue-account" });
+        return;
+      }
       const [location, venues] = await Promise.all([getCurrentCoordinates(), fetchVenues()]);
       if (!location.ok) {
         setState({ status: location.reason });
@@ -73,6 +79,14 @@ export default function PickVenueScreen() {
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.text} />
           <Text style={styles.wait}>Procurando os rolês perto de você…</Text>
+        </View>
+      ) : state.status === "venue-account" ? (
+        <View style={styles.center}>
+          <EmptyState
+            icon="lock"
+            title="Só pessoas postam aqui"
+            message="Os posts mostram o que quem está no local achou. Sua conta administra o estabelecimento."
+          />
         </View>
       ) : state.status === "denied" ? (
         <View style={styles.center}>

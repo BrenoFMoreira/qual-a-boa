@@ -1,4 +1,4 @@
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,10 +10,13 @@ import { colors, radius, type } from "@/constants/theme";
 import { signOut } from "@/services/auth";
 import { getLevelProgress } from "@/lib/levels";
 import { fetchLevels, fetchMyProfile, fetchTitles, selectTitle } from "@/services/profile";
+import { fetchMyVenues, type MyVenue } from "@/services/venue-admin";
 import type { LevelInfo, Profile, Title } from "@/types/models";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const [myVenues, setMyVenues] = useState<MyVenue[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [titles, setTitles] = useState<Title[]>([]);
   const [levels, setLevels] = useState<LevelInfo[]>([]);
@@ -38,11 +41,13 @@ export default function ProfileScreen() {
 
   async function load() {
     try {
-      const [loadedProfile, loadedTitles, loadedLevels] = await Promise.all([
+      const [loadedProfile, loadedTitles, loadedLevels, loadedVenues] = await Promise.all([
         fetchMyProfile(),
         fetchTitles(),
         fetchLevels(),
+        fetchMyVenues(),
       ]);
+      setMyVenues(loadedVenues);
       setProfile(loadedProfile);
       setLevels(loadedLevels);
       setTitles(loadedTitles);
@@ -107,77 +112,109 @@ export default function ProfileScreen() {
         <Text style={styles.noTitle}>Sem título escolhido</Text>
       )}
 
-      <View style={styles.stats}>
-        <StatBox label="Pontos" value={String(profile.points)} />
-        <StatBox label="Nível" value={String(levelProgress.current.level)} />
-        <StatBox
-          label={profile.streakWeeks === 1 ? "Semana seguida" : "Semanas seguidas"}
-          value={String(profile.streakWeeks)}
-        />
-      </View>
-
-      <View style={styles.level}>
-        <View style={styles.levelTop}>
-          <Text style={styles.levelName}>{levelProgress.current.name}</Text>
-          {levelProgress.next ? (
-            <Text style={type.label}>{`${profile.points} / ${levelProgress.next.minPoints}`}</Text>
+      {profile.accountType === "venue" ? (
+        <View style={styles.venues}>
+          <Text style={type.name}>Seu estabelecimento</Text>
+          {myVenues.map((venue) => (
+            <Pressable
+              key={`${venue.status}-${venue.id}`}
+              onPress={() => router.push({ pathname: "/venue/[id]", params: { id: venue.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`Abrir ${venue.name}`}
+              style={({ pressed }) => [styles.venueRow, pressed && styles.pressed]}
+            >
+              <View style={styles.titleTexts}>
+                <Text style={type.body}>{venue.name}</Text>
+                <Text style={type.meta}>{venue.status === "manager" ? "Mudar foto e horário" : "Pedido em análise"}</Text>
+              </View>
+              <Icon name="forward" size={16} color={colors.faint} />
+            </Pressable>
+          ))}
+          {myVenues.length === 0 ? (
+            <>
+              <Text style={styles.venuesHint}>Diga qual é o seu local para administrar a foto e o horário.</Text>
+              <PrimaryButton label="Encontrar meu local" onPress={() => router.push("/estabelecimento")} />
+            </>
           ) : null}
         </View>
-        <View
-          style={styles.progressTrack}
-          accessibilityRole="progressbar"
-          accessibilityLabel="Progresso até o próximo nível"
-          accessibilityValue={{ min: 0, max: 100, now: percent }}
-        >
-          <View style={[styles.progressFill, { width: `${percent}%` }]} />
-        </View>
-        <Text style={styles.levelHint}>
-          {levelProgress.next
-            ? `Faltam ${levelProgress.pointsToNext} pontos para ${levelProgress.next.name}`
-            : "Nível máximo. Você é uma lenda da noite."}
-        </Text>
-      </View>
+      ) : null}
 
-      <Text style={[type.heading, styles.sectionLabel]}>Seus títulos</Text>
-      <Text style={[type.meta, styles.sectionHint]}>Toque em um para exibir no perfil</Text>
-      {titleError ? <Text style={styles.titleError} accessibilityRole="alert">{titleError}</Text> : null}
-
-      {visibleTitles.map((title) => {
-        const isUnlocked = profile.unlockedTitleIds.includes(title.id);
-        const isSelected = title.id === selectedTitleId;
-        return (
-          <Pressable
-            key={title.id}
-            disabled={!isUnlocked}
-            onPress={() => handleSelectTitle(title.id)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected, disabled: !isUnlocked }}
-            style={({ pressed }) => [styles.titleRow, pressed && styles.pressed]}
-          >
-            <Icon
-              name={isUnlocked ? "check" : "lock"}
-              size={20}
-              color={isSelected ? colors.accent : isUnlocked ? colors.text : colors.faint}
+      {/* Estabelecimento não posta como pessoa, então não tem pontos nem títulos. */}
+      {profile.accountType === "person" ? (
+        <>
+          <View style={styles.stats}>
+            <StatBox label="Pontos" value={String(profile.points)} />
+            <StatBox label="Nível" value={String(levelProgress.current.level)} />
+            <StatBox
+              label={profile.streakWeeks === 1 ? "Semana seguida" : "Semanas seguidas"}
+              value={String(profile.streakWeeks)}
             />
-            <View style={styles.titleTexts}>
-              <Text style={[styles.titleName, !isUnlocked && styles.locked]}>{title.name}</Text>
-              <Text style={[styles.titleDescription, !isUnlocked && styles.locked]}>{title.description}</Text>
-            </View>
-            {isSelected ? <Text style={styles.showing}>Exibindo</Text> : null}
-          </Pressable>
-        );
-      })}
-
-      {hiddenSecrets > 0 ? (
-        <View style={styles.titleRow}>
-          <Icon name="secret" size={20} color={colors.faint} />
-          <View style={styles.titleTexts}>
-            <Text style={[styles.titleName, styles.locked]}>
-              {hiddenSecrets === 1 ? "1 título secreto" : `${hiddenSecrets} títulos secretos`}
-            </Text>
-            <Text style={[styles.titleDescription, styles.locked]}>Continue explorando a noite para descobrir.</Text>
           </View>
-        </View>
+
+          <View style={styles.level}>
+            <View style={styles.levelTop}>
+              <Text style={styles.levelName}>{levelProgress.current.name}</Text>
+              {levelProgress.next ? (
+                <Text style={type.label}>{`${profile.points} / ${levelProgress.next.minPoints}`}</Text>
+              ) : null}
+            </View>
+            <View
+              style={styles.progressTrack}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Progresso até o próximo nível"
+              accessibilityValue={{ min: 0, max: 100, now: percent }}
+            >
+              <View style={[styles.progressFill, { width: `${percent}%` }]} />
+            </View>
+            <Text style={styles.levelHint}>
+              {levelProgress.next
+                ? `Faltam ${levelProgress.pointsToNext} pontos para ${levelProgress.next.name}`
+                : "Nível máximo. Você é uma lenda da noite."}
+            </Text>
+          </View>
+
+          <Text style={[type.heading, styles.sectionLabel]}>Seus títulos</Text>
+          <Text style={[type.meta, styles.sectionHint]}>Toque em um para exibir no perfil</Text>
+          {titleError ? <Text style={styles.titleError} accessibilityRole="alert">{titleError}</Text> : null}
+
+          {visibleTitles.map((title) => {
+            const isUnlocked = profile.unlockedTitleIds.includes(title.id);
+            const isSelected = title.id === selectedTitleId;
+            return (
+              <Pressable
+                key={title.id}
+                disabled={!isUnlocked}
+                onPress={() => handleSelectTitle(title.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected, disabled: !isUnlocked }}
+                style={({ pressed }) => [styles.titleRow, pressed && styles.pressed]}
+              >
+                <Icon
+                  name={isUnlocked ? "check" : "lock"}
+                  size={20}
+                  color={isSelected ? colors.accent : isUnlocked ? colors.text : colors.faint}
+                />
+                <View style={styles.titleTexts}>
+                  <Text style={[styles.titleName, !isUnlocked && styles.locked]}>{title.name}</Text>
+                  <Text style={[styles.titleDescription, !isUnlocked && styles.locked]}>{title.description}</Text>
+                </View>
+                {isSelected ? <Text style={styles.showing}>Exibindo</Text> : null}
+              </Pressable>
+            );
+          })}
+
+          {hiddenSecrets > 0 ? (
+            <View style={styles.titleRow}>
+              <Icon name="secret" size={20} color={colors.faint} />
+              <View style={styles.titleTexts}>
+                <Text style={[styles.titleName, styles.locked]}>
+                  {hiddenSecrets === 1 ? "1 título secreto" : `${hiddenSecrets} títulos secretos`}
+                </Text>
+                <Text style={[styles.titleDescription, styles.locked]}>Continue explorando a noite para descobrir.</Text>
+              </View>
+            </View>
+          ) : null}
+        </>
       ) : null}
 
       <View style={styles.signOut}>
@@ -214,6 +251,9 @@ const styles = StyleSheet.create({
   },
   stampText: { fontSize: 14, fontWeight: "500", color: colors.accent },
   noTitle: { marginTop: 8, fontSize: 14, color: colors.muted, textAlign: "center" },
+  venues: { marginTop: 24, padding: 16, borderRadius: radius.medium, backgroundColor: colors.surface },
+  venueRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12 },
+  venuesHint: { marginTop: 4, marginBottom: 14, fontSize: 14, lineHeight: 20, color: colors.muted },
   stats: { marginTop: 24, flexDirection: "row" },
   statBox: { flex: 1, alignItems: "center", gap: 2 },
   statValue: { fontSize: 22, fontWeight: "700", color: colors.text },

@@ -53,6 +53,7 @@ export function translatePostError(message: string): string {
   const tooFar = message.match(/TOO_FAR:(\d+)/);
   if (tooFar) return `Você está a ${formatDistance(Number(tooFar[1]))} daqui. Só dá para postar a até 100 m do local.`;
   if (message.includes("VENUE_CLOSED")) return "O local está fechado agora. Dá para postar quando ele abrir.";
+  if (message.includes("VENUE_ACCOUNT_CANNOT_POST")) return "Conta de estabelecimento não posta aqui.";
   if (message.includes("INVALID_LOCATION")) return "Não deu para confirmar sua localização. Tente de novo.";
   if (message.includes("POST_LIMIT_REACHED")) return "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!";
   if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";

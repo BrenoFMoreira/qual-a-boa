@@ -2,6 +2,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 
 import { supabase } from "@/lib/supabase";
+import type { VenueHours } from "@/types/models";
 
 // Conta de estabelecimento: pedir para administrar um local e trocar a foto dele.
 // Quem decide o que cada pessoa pode fazer é o servidor (RLS + funções).
@@ -9,8 +10,8 @@ import { supabase } from "@/lib/supabase";
 const BUCKET = "venue-photos";
 const PHOTO_SIZE_PX = 512;
 
-/** manager = administra o local; pending = pedido em análise; none = pessoa comum. */
-export type VenueRole = "manager" | "pending" | "none";
+/** manager = administra o local; pending = pedido em análise; candidate = conta de estabelecimento que pode pedir; none = pessoa comum. */
+export type VenueRole = "manager" | "pending" | "candidate" | "none";
 
 export type AdminResult = { ok: true } | { ok: false; error: string };
 
@@ -21,13 +22,48 @@ export async function fetchVenueRole(venueId: string): Promise<VenueRole> {
   ]);
   if (managers.error || claims.error) throw new Error("Erro ao conferir a conta do estabelecimento.");
   if (managers.data.length > 0) return "manager";
-  return claims.data.length > 0 ? "pending" : "none";
+  if (claims.data.length > 0) return "pending";
+  return (await isVenueAccount()) ? "candidate" : "none";
+}
+
+/** Esta conta é de estabelecimento? (Ela não posta como pessoa.) */
+export async function isVenueAccount(): Promise<boolean> {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user.id;
+  if (!userId) return false;
+  const { data } = await supabase.from("profiles").select("account_type").eq("id", userId).maybeSingle();
+  return data?.account_type === "venue";
+}
+
+export type MyVenue = { id: string; name: string; status: "manager" | "pending" };
+
+/** Locais que esta conta administra ou pediu para administrar. */
+export async function fetchMyVenues(): Promise<MyVenue[]> {
+  const [managers, claims] = await Promise.all([
+    supabase.from("venue_managers").select("venues(id, name)"),
+    supabase.from("venue_claims").select("venues(id, name)").eq("status", "pending"),
+  ]);
+  if (managers.error || claims.error) throw new Error("Erro ao carregar seus locais.");
+  type Row = { venues: { id: string; name: string } };
+  const toMine = (rows: unknown, status: MyVenue["status"]) => (rows as Row[]).map(({ venues }): MyVenue => ({ ...venues, status }));
+  return [...toMine(managers.data, "manager"), ...toMine(claims.data, "pending")];
+}
+
+/** Troca o horário da semana inteira (dia fora da lista = fechado). */
+export async function saveVenueHours(venueId: string, hours: VenueHours[]): Promise<AdminResult> {
+  const { error } = await supabase.rpc("set_venue_hours", {
+    p_venue_id: venueId,
+    p_hours: hours.map((day) => ({ weekday: day.weekday, opens_at: day.opensAt, closes_at: day.closesAt })),
+  });
+  return error ? { ok: false, error: translateAdminError(error.message) } : { ok: true };
 }
 
 /** Traduz os erros do servidor para português. */
 export function translateAdminError(message: string): string {
   if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";
   if (message.includes("NOT_VENUE_MANAGER") || message.includes("row-level security")) return "Sua conta não administra este local.";
+  if (message.includes("NOT_VENUE_ACCOUNT")) return "Só uma conta de estabelecimento pode administrar um local.";
+  if (message.includes("INVALID_HOURS")) return "Confira os horários. Use o formato 18:00.";
   if (message.includes("ALREADY_MANAGER")) return "Você já administra este local.";
   if (message.includes("TOO_MANY_CLAIMS")) return "Você já tem 3 pedidos em análise. Aguarde a resposta.";
   if (message.includes("message_check")) return "Escreva entre 10 e 300 caracteres.";

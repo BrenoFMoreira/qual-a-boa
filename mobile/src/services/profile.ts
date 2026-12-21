@@ -1,9 +1,10 @@
 import { supabase } from "@/lib/supabase";
-import type { LevelInfo, Profile, Title } from "@/types/models";
+import type { AccountType, LevelInfo, Profile, Title } from "@/types/models";
 
 /** Linha de profiles + campo calculado current_streak + títulos desbloqueados. */
 type ProfileRow = {
   id: string;
+  account_type: AccountType;
   username: string;
   points: number;
   level: number;
@@ -15,6 +16,7 @@ type ProfileRow = {
 export function toProfile(row: ProfileRow): Profile {
   return {
     id: row.id,
+    accountType: row.account_type,
     username: row.username,
     points: row.points,
     level: row.level,
@@ -32,7 +34,7 @@ export async function fetchMyProfile(): Promise<Profile> {
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, points, level, current_streak, selected_title_id, user_titles(title_id)")
+    .select("id, account_type, username, points, level, current_streak, selected_title_id, user_titles(title_id)")
     .eq("id", userId)
     .single();
   if (error) throw new Error(`Erro ao carregar o perfil: ${error.message}`);

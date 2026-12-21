@@ -44,7 +44,9 @@ function RootStack() {
       <Stack.Protected guard={isLoggedIn}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="venue/[id]" />
+        <Stack.Screen name="estabelecimento/index" options={{ presentation: "modal" }} />
         <Stack.Screen name="estabelecimento/[venueId]" options={{ presentation: "modal" }} />
+        <Stack.Screen name="estabelecimento/horario/[venueId]" options={{ presentation: "modal" }} />
         <Stack.Screen name="postar/index" options={{ presentation: "modal" }} />
         <Stack.Screen name="postar/[venueId]" options={{ presentation: "modal" }} />
       </Stack.Protected>

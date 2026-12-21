@@ -18,18 +18,18 @@ beforeEach(() => jest.clearAllMocks());
 describe("services/auth", () => {
   it("signUp manda o nome normalizado para o banco criar o perfil", async () => {
     mockSignUp.mockResolvedValue({ data: { session: null }, error: null });
-    const result = await signUp(" voce@email.com ", "12345678", " Noturno.BH ");
+    const result = await signUp(" voce@email.com ", "12345678", " Noturno.BH ", "venue");
     expect(mockSignUp).toHaveBeenCalledWith({
       email: "voce@email.com",
       password: "12345678",
-      options: { data: { username: "noturno.bh" } },
+      options: { data: { username: "noturno.bh", account_type: "venue" } },
     });
     expect(result).toEqual({ ok: true, needsEmailConfirmation: true });
   });
 
   it("signUp com sessão não pede confirmação de e-mail", async () => {
     mockSignUp.mockResolvedValue({ data: { session: { access_token: "x" } }, error: null });
-    expect(await signUp("a@b.com", "12345678", "abc")).toEqual({ ok: true, needsEmailConfirmation: false });
+    expect(await signUp("a@b.com", "12345678", "abc", "person")).toEqual({ ok: true, needsEmailConfirmation: false });
   });
 
   it("signIn traduz o erro de senha errada", async () => {

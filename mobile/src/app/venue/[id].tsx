@@ -18,7 +18,7 @@ import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/l
 import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts, toVibeLevel } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
-import { fetchVenueRole, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult, type VenueRole } from "@/services/venue-admin";
+import { fetchVenueRole, isVenueAccount, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult, type VenueRole } from "@/services/venue-admin";
 import { fetchVenueById } from "@/services/venues";
 import type { Post, Venue } from "@/types/models";
 
@@ -28,7 +28,7 @@ type ScreenState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error" }
-  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; role: VenueRole };
+  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; role: VenueRole; canPost: boolean };
 
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,17 +41,18 @@ export default function VenueScreen() {
 
   const load = useCallback(async () => {
     try {
-      const [venue, posts, role] = await Promise.all([
+      const [venue, posts, role, isVenue] = await Promise.all([
         fetchVenueById(id),
         fetchActivePosts(id),
         fetchVenueRole(id).catch((): VenueRole => "none"), // se falhar, a página abre do mesmo jeito
+        isVenueAccount().catch(() => false),
       ]);
       if (venue === null) {
         setState({ status: "not-found" });
         return;
       }
       const loadedAt = new Date();
-      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, role });
+      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, role, canPost: !isVenue });
     } catch {
       setState({ status: "error" });
     }
@@ -129,7 +130,7 @@ export default function VenueScreen() {
     );
   }
 
-  const { venue, activePosts, loadedAt, role } = state;
+  const { venue, activePosts, loadedAt, role, canPost } = state;
   const vibe = averageVibe(activePosts);
   const level = vibe === null ? 0 : toVibeLevel(vibe);
   const opening = getOpeningStatus(venue.hours, loadedAt);
@@ -177,6 +178,14 @@ export default function VenueScreen() {
                   <PrimaryButton label="Remover" variant="secondary" disabled={isSavingPhoto} onPress={() => updatePhoto(() => removeVenuePhoto(id))} />
                 </View>
               ) : null}
+            </View>
+            <View style={styles.managerHours}>
+              <PrimaryButton
+                label="Mudar horário"
+                icon="clock"
+                variant="secondary"
+                onPress={() => router.push({ pathname: "/estabelecimento/horario/[venueId]", params: { venueId: venue.id } })}
+              />
             </View>
           </View>
         ) : null}
@@ -244,7 +253,7 @@ export default function VenueScreen() {
 
           {role === "pending" ? (
             <Text style={styles.claim}>Seu pedido para administrar este local está em análise.</Text>
-          ) : role === "none" ? (
+          ) : role === "candidate" ? (
             <Text
               style={styles.claim}
               accessibilityRole="link"
@@ -256,13 +265,15 @@ export default function VenueScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
-        <PrimaryButton
-          label={isClosed ? "Posts só com o local aberto" : "Tá rolando? Posta aí"}
-          disabled={isClosed}
-          onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
-        />
-      </View>
+      {canPost ? (
+        <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+          <PrimaryButton
+            label={isClosed ? "Posts só com o local aberto" : "Tá rolando? Posta aí"}
+            disabled={isClosed}
+            onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -291,6 +302,7 @@ const styles = StyleSheet.create({
   closingText: { marginTop: 2, fontSize: 14, color: colors.muted },
   manager: { marginHorizontal: 20, marginBottom: 10, padding: 16, gap: 4, borderRadius: radius.medium, backgroundColor: colors.surface },
   managerActions: { marginTop: 10, flexDirection: "row", gap: 10 },
+  managerHours: { marginTop: 6 },
   photoError: { marginTop: 6, fontSize: 14, color: colors.danger },
   claim: { marginTop: 32, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
   claimLink: { fontWeight: "600", color: colors.text },

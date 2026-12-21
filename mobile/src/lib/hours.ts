@@ -103,7 +103,7 @@ export function getBhWeekday(now: Date): number {
   return new Date(now.getTime() + BH_OFFSET_MINUTES * 60_000).getUTCDay();
 }
 
-const WEEKDAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+export const WEEKDAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 /** "23:40": a hora de um momento, no relógio de BH. */
 export function formatBhClock(date: Date): string {
