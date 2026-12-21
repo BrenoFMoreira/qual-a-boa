@@ -20,8 +20,17 @@
   - Testes: `tsc` ✅, 134 ✅, export iOS ✅; telas conferidas no navegador. Mapa nativo visto no iPhone pelo usuário ✅.
   - Se o `tsc` reclamar da rota `/postar`, rode `npx expo customize tsconfig.json` (o servidor de desenvolvimento às vezes gera os tipos de rota errados).
   - ⚠️ Os prints e o GIF do README (`docs/media/`) ainda são do visual antigo: refazer depois que o usuário aprovar no iPhone.
-  - **Pedido para quando entrarem os lugares reais (2026-12-20):** o estabelecimento cadastrado escolhe a própria foto, que substitui o ícone da categoria na bolinha (`VenueAvatar`: mapa, lista e página do local). Sem foto, continua o ícone. Vai precisar de: coluna da foto em `venues`, Storage no Supabase e conta de estabelecimento (hoje `venues` é só leitura; só o dono daquele local pode trocar a foto).
   - Ideia guardada para depois: fotos nos posts (exige Storage no Supabase).
+- **Conta de estabelecimento + post só com o local aberto (2026-12-20), aguardando o teste no iPhone.**
+  - **Local fechado = post bloqueado**, conferido no servidor (`private.is_venue_open`, erro `VENUE_CLOSED`) e no app (botão travado na página do local, cadeado na lista de postar). Vale também para a conta de teste. Local sem nenhum horário cadastrado não bloqueia. Posts feitos antes de fechar continuam aparecendo até completar 2 h.
+  - **Estabelecimento** = conta normal que administra um local (`venue_managers`). A pessoa toca em "Este local é seu?" no fim da página do local e manda um contato (`venue_claims`, até 3 pedidos em análise). A equipe confere e aprova no SQL Editor:
+    - ver pedidos: `select c.id, v.name, p.username, c.message, c.created_at from public.venue_claims c join public.venues v on v.id = c.venue_id join public.profiles p on p.id = c.user_id where c.status = 'pending' order by c.created_at;`
+    - aprovar: `select private.approve_venue_claim('ID-DO-PEDIDO');`
+    - recusar: `update public.venue_claims set status = 'rejected' where id = 'ID-DO-PEDIDO';`
+    - tirar o acesso: `delete from public.venue_managers where venue_id = '...' and user_id = '...';`
+  - **Foto:** quem administra vê "Escolher foto / Trocar foto / Remover" na página do local. A foto (512 px, JPEG, até 1 MB, sem os dados de localização) fica no bucket público `venue-photos/<id do local>/` e troca o ícone na bolinha (`venues.photo_path`). Sem foto, continua o ícone.
+  - Testes: 28 checagens no banco com tudo desfeito ✅ (horários na virada do dia, estranho não envia nem troca foto, dono não mexe em outro local, pedidos e donos invisíveis para os outros); advisor sem avisos novos além das funções `security definer` de propósito; `tsc` ✅, 147 testes ✅, export iOS ✅; telas conferidas no navegador. **Falta testar no iPhone: escolher e enviar uma foto de verdade.**
+  - A conta `breno` administra o Lua Roxa Club, para teste. 📌 Tirar antes de publicar.
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`

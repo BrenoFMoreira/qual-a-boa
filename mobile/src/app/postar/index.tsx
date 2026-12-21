@@ -10,6 +10,7 @@ import { CATEGORY_LABELS } from "@/constants/labels";
 import { CHECKIN_RADIUS_M } from "@/constants/rules";
 import { colors, radius, type } from "@/constants/theme";
 import { formatDistance, sortByDistance } from "@/lib/geo";
+import { getOpeningStatus, isClosedNow } from "@/lib/hours";
 import { getCurrentCoordinates } from "@/services/location";
 import { fetchVenues } from "@/services/venues";
 import type { Venue } from "@/types/models";
@@ -22,7 +23,7 @@ type ScreenState =
   | { status: "denied" }
   | { status: "unavailable" }
   | { status: "error" }
-  | { status: "ready"; nearby: { item: Venue; meters: number }[] };
+  | { status: "ready"; nearby: { item: Venue; meters: number }[]; loadedAt: Date };
 
 // Botão "Postar" do centro: descobre de quais locais você está perto.
 // A localização fica só na memória desta tela (nada é salvo) e quem confere
@@ -40,7 +41,7 @@ export default function PickVenueScreen() {
         setState({ status: location.reason });
         return;
       }
-      setState({ status: "ready", nearby: sortByDistance(venues, location.coords).slice(0, MAX_ITEMS) });
+      setState({ status: "ready", nearby: sortByDistance(venues, location.coords).slice(0, MAX_ITEMS), loadedAt: new Date() });
     } catch {
       setState({ status: "error" });
     }
@@ -97,29 +98,32 @@ export default function PickVenueScreen() {
         <ScrollView style={styles.list} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
           {state.nearby.map(({ item, meters }) => {
             const isNear = meters <= CHECKIN_RADIUS_M;
-            const category = CATEGORY_LABELS[item.category];
+            const isClosed = isClosedNow(item.hours, state.loadedAt);
+            const canPost = isNear && !isClosed;
             return (
               <Pressable
                 key={item.id}
-                disabled={!isNear}
+                disabled={!canPost}
                 onPress={() => router.replace({ pathname: "/postar/[venueId]", params: { venueId: item.id } })}
                 accessibilityRole="button"
-                accessibilityState={{ disabled: !isNear }}
-                accessibilityLabel={`${item.name}, a ${formatDistance(meters)}${isNear ? "" : ", longe demais para postar"}`}
+                accessibilityState={{ disabled: !canPost }}
+                accessibilityLabel={`${item.name}, a ${formatDistance(meters)}${!isNear ? ", longe demais para postar" : isClosed ? ", fechado agora" : ""}`}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
-                <VenueAvatar category={item.category} level={isNear ? 3 : 0} />
+                <VenueAvatar venue={item} level={canPost ? 3 : 0} />
                 <View style={styles.rowText}>
-                  <Text style={[type.name, !isNear && styles.far]} numberOfLines={1}>
+                  <Text style={[type.name, !canPost && styles.far]} numberOfLines={1}>
                     {item.name}
                   </Text>
                   <Text style={type.meta}>
-                    {isNear
-                      ? `${category} · você está a ${formatDistance(meters)}`
-                      : `a ${formatDistance(meters)} · chegue a ${CHECKIN_RADIUS_M} m para postar`}
+                    {!isNear
+                      ? `a ${formatDistance(meters)} · chegue a ${CHECKIN_RADIUS_M} m para postar`
+                      : isClosed
+                        ? getOpeningStatus(item.hours, state.loadedAt)?.message
+                        : `${CATEGORY_LABELS[item.category]} · você está a ${formatDistance(meters)}`}
                   </Text>
                 </View>
-                <Icon name={isNear ? "forward" : "lock"} size={16} color={colors.faint} />
+                <Icon name={canPost ? "forward" : "lock"} size={16} color={colors.faint} />
               </Pressable>
             );
           })}

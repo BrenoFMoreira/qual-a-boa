@@ -18,6 +18,7 @@ import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/l
 import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
 import { averageVibe, getActivePosts, toVibeLevel } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
+import { fetchVenueRole, pickVenuePhoto, removeVenuePhoto, saveVenuePhoto, type AdminResult, type VenueRole } from "@/services/venue-admin";
 import { fetchVenueById } from "@/services/venues";
 import type { Post, Venue } from "@/types/models";
 
@@ -27,7 +28,7 @@ type ScreenState =
   | { status: "loading" }
   | { status: "not-found" }
   | { status: "error" }
-  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date };
+  | { status: "ready"; venue: Venue; activePosts: Post[]; loadedAt: Date; role: VenueRole };
 
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,21 +36,56 @@ export default function VenueScreen() {
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<ScreenState>({ status: "loading" });
 
+  const [isSavingPhoto, setIsSavingPhoto] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [venue, posts, role] = await Promise.all([
+        fetchVenueById(id),
+        fetchActivePosts(id),
+        fetchVenueRole(id).catch((): VenueRole => "none"), // se falhar, a página abre do mesmo jeito
+      ]);
+      if (venue === null) {
+        setState({ status: "not-found" });
+        return;
+      }
+      const loadedAt = new Date();
+      setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt, role });
+    } catch {
+      setState({ status: "error" });
+    }
+  }, [id]);
+
   // Recarrega ao abrir e ao voltar da tela de postar.
   useFocusEffect(
     useCallback(() => {
-      Promise.all([fetchVenueById(id), fetchActivePosts(id)])
-        .then(([venue, posts]) => {
-          if (venue === null) {
-            setState({ status: "not-found" });
-            return;
-          }
-          const loadedAt = new Date();
-          setState({ status: "ready", venue, activePosts: getActivePosts(posts, loadedAt), loadedAt });
-        })
-        .catch(() => setState({ status: "error" }));
-    }, [id]),
+      load();
+    }, [load]),
   );
+
+  // Só quem administra o local vê os botões que chamam isto (e o servidor confere).
+  async function updatePhoto(action: () => Promise<AdminResult | null>) {
+    setPhotoError(null);
+    setIsSavingPhoto(true);
+    try {
+      const result = await action();
+      if (result === null) return; // desistiu de escolher
+      if (result.ok) await load();
+      else setPhotoError(result.error);
+    } catch {
+      setPhotoError("Não deu para usar essa foto. Tente outra.");
+    } finally {
+      setIsSavingPhoto(false);
+    }
+  }
+
+  function changePhoto() {
+    updatePhoto(async () => {
+      const photo = await pickVenuePhoto();
+      return photo === null ? null : saveVenuePhoto(id, photo);
+    });
+  }
 
   // "Como chegar": escolhe o app de mapa e abre a rota até o local.
   function openDirections(venue: Venue) {
@@ -93,10 +129,11 @@ export default function VenueScreen() {
     );
   }
 
-  const { venue, activePosts, loadedAt } = state;
+  const { venue, activePosts, loadedAt, role } = state;
   const vibe = averageVibe(activePosts);
   const level = vibe === null ? 0 : toVibeLevel(vibe);
   const opening = getOpeningStatus(venue.hours, loadedAt);
+  const isClosed = opening?.state === "closed";
   const today = getBhWeekday(loadedAt);
   const weekdays = [1, 2, 3, 4, 5, 6, 0];
 
@@ -108,7 +145,7 @@ export default function VenueScreen() {
             <Icon name="back" size={24} />
           </Pressable>
           <View style={styles.identity}>
-            <VenueAvatar category={venue.category} level={level} size={64} />
+            <VenueAvatar venue={venue} level={level} size={64} />
             <View style={styles.identityText}>
               <Text style={type.title}>{venue.name}</Text>
               <Text style={type.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
@@ -119,6 +156,30 @@ export default function VenueScreen() {
             <OpeningStatusText hours={venue.hours} now={loadedAt} style={styles.opening} />
           ) : null}
         </View>
+
+        {role === "manager" ? (
+          <View style={styles.manager}>
+            <Text style={type.name}>Você administra este local</Text>
+            <Text style={type.meta}>A foto aparece na lista, nesta página e no mapa quando tem gente postando.</Text>
+            {photoError ? <Text style={styles.photoError} accessibilityRole="alert">{photoError}</Text> : null}
+            <View style={styles.managerActions}>
+              <View style={styles.action}>
+                <PrimaryButton
+                  label={venue.photoUrl ? "Trocar foto" : "Escolher foto"}
+                  icon="camera"
+                  variant="secondary"
+                  loading={isSavingPhoto}
+                  onPress={changePhoto}
+                />
+              </View>
+              {venue.photoUrl ? (
+                <View style={styles.action}>
+                  <PrimaryButton label="Remover" variant="secondary" disabled={isSavingPhoto} onPress={() => updatePhoto(() => removeVenuePhoto(id))} />
+                </View>
+              ) : null}
+            </View>
+          </View>
+        ) : null}
 
         {opening?.state === "closing-soon" ? (
           <View style={styles.closing} accessibilityRole="alert">
@@ -180,12 +241,25 @@ export default function VenueScreen() {
           ) : (
             activePosts.map((post) => <PostItem key={post.id} post={post} now={loadedAt} />)
           )}
+
+          {role === "pending" ? (
+            <Text style={styles.claim}>Seu pedido para administrar este local está em análise.</Text>
+          ) : role === "none" ? (
+            <Text
+              style={styles.claim}
+              accessibilityRole="link"
+              onPress={() => router.push({ pathname: "/estabelecimento/[venueId]", params: { venueId: venue.id } })}
+            >
+              Este local é seu? <Text style={styles.claimLink}>Peça para administrar</Text>
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
 
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <PrimaryButton
-          label="Tá rolando? Posta aí"
+          label={isClosed ? "Posts só com o local aberto" : "Tá rolando? Posta aí"}
+          disabled={isClosed}
           onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
         />
       </View>
@@ -215,6 +289,11 @@ const styles = StyleSheet.create({
   },
   closingTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
   closingText: { marginTop: 2, fontSize: 14, color: colors.muted },
+  manager: { marginHorizontal: 20, marginBottom: 10, padding: 16, gap: 4, borderRadius: radius.medium, backgroundColor: colors.surface },
+  managerActions: { marginTop: 10, flexDirection: "row", gap: 10 },
+  photoError: { marginTop: 6, fontSize: 14, color: colors.danger },
+  claim: { marginTop: 32, fontSize: 14, lineHeight: 20, color: colors.muted, textAlign: "center" },
+  claimLink: { fontWeight: "600", color: colors.text },
   section: { paddingHorizontal: 20 },
   vibeRow: {
     padding: 16,

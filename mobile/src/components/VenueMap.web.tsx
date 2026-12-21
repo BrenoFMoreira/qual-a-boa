@@ -31,7 +31,7 @@ export function VenueMap({ rankings, onSelectVenue }: VenueMapProps) {
             },
           ]}
         >
-          <VenueMarker category={venue.category} level={getMarkerStatus({ venue, ...rest }).level} />
+          <VenueMarker venue={venue} level={getMarkerStatus({ venue, ...rest }).level} />
         </Pressable>
       ))}
     </Pressable>

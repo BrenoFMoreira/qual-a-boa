@@ -10,6 +10,7 @@ const mockRows = MOCK_VENUES.map((venue, index) => ({
 const mockEq = jest.fn();
 jest.mock("@/lib/supabase", () => ({
   supabase: {
+    storage: { from: () => ({ getPublicUrl: (path: string) => ({ data: { publicUrl: `https://fotos.test/${path}` } }) }) },
     from: () => ({
       select: () => ({
         order: async () => ({ data: mockRows, error: null }),
@@ -53,9 +54,11 @@ describe("toVenue", () => {
       latitude: 0,
       longitude: 0,
       instagram: "bardoteste",
+      photo_path: "x/1.jpg",
       venue_hours: [{ weekday: 5, opens_at: "18:00:00", closes_at: "01:00:00" }],
     });
     expect(venue.instagram).toBe("bardoteste");
+    expect(venue.photoUrl).toBe("https://fotos.test/x/1.jpg");
     expect(venue.hours).toEqual([{ weekday: 5, opensAt: "18:00:00", closesAt: "01:00:00" }]);
   });
 
@@ -63,9 +66,10 @@ describe("toVenue", () => {
     const { toVenue } = jest.requireActual("@/services/venues") as typeof import("@/services/venues");
     const venue = toVenue({
       id: "x", name: "Bar", category: "bar", neighborhood: "S", address: "R", latitude: 0, longitude: 0,
-      instagram: null, venue_hours: null,
+      instagram: null, photo_path: null, venue_hours: null,
     });
     expect(venue.hours).toEqual([]);
     expect(venue.instagram).toBeNull();
+    expect(venue.photoUrl).toBeNull();
   });
 });

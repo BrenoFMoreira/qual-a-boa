@@ -13,6 +13,8 @@ export type Venue = {
   longitude: number;
   /** @ do Instagram sem o "@" (null = não cadastrado). */
   instagram?: string | null;
+  /** Foto escolhida pelo estabelecimento (null = usa o ícone da categoria). */
+  photoUrl?: string | null;
   /** Horário de funcionamento (vazio = não informado). */
   hours?: VenueHours[];
 };

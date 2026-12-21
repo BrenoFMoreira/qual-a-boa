@@ -31,6 +31,14 @@
         }
       ],
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Qual a Boa abre suas fotos só para você escolher a foto do seu estabelecimento.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "O Qual a Boa usa sua localização só na hora de postar, para confirmar que você está no local. Ela não é salva."

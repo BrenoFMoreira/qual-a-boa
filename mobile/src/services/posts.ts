@@ -3,7 +3,7 @@ import type { Coordinates } from "@/services/location";
 import type { Post, VibeLevel } from "@/types/models";
 
 // Posts "tá rolando" do banco. Criar post é SEMPRE pela função
-// create_post do servidor, que aplica as regras (2h, limite de 2 por local).
+// create_post do servidor, que aplica as regras (local aberto, 100 m, 2h, limite de 2 por local).
 
 /** Linha de posts com o nome de usuário embutido (join com profiles). */
 type PostRow = {
@@ -52,6 +52,7 @@ export type CreatePostResult = { ok: true } | { ok: false; error: string };
 export function translatePostError(message: string): string {
   const tooFar = message.match(/TOO_FAR:(\d+)/);
   if (tooFar) return `Você está a ${formatDistance(Number(tooFar[1]))} daqui. Só dá para postar a até 100 m do local.`;
+  if (message.includes("VENUE_CLOSED")) return "O local está fechado agora. Dá para postar quando ele abrir.";
   if (message.includes("INVALID_LOCATION")) return "Não deu para confirmar sua localização. Tente de novo.";
   if (message.includes("POST_LIMIT_REACHED")) return "Você já postou 2 vezes aqui nas últimas 2 horas. Volte mais tarde!";
   if (message.includes("NOT_AUTHENTICATED")) return "Sua sessão expirou. Entre de novo.";

@@ -13,11 +13,12 @@ type VenueRow = {
   latitude: number;
   longitude: number;
   instagram: string | null;
+  photo_path: string | null;
   venue_hours: { weekday: number; opens_at: string; closes_at: string }[] | null;
 };
 
 const VENUE_COLUMNS =
-  "id, name, category, neighborhood, address, latitude, longitude, instagram, venue_hours(weekday, opens_at, closes_at)";
+  "id, name, category, neighborhood, address, latitude, longitude, instagram, photo_path, venue_hours(weekday, opens_at, closes_at)";
 
 export function toVenue(row: VenueRow): Venue {
   return {
@@ -29,6 +30,7 @@ export function toVenue(row: VenueRow): Venue {
     latitude: row.latitude,
     longitude: row.longitude,
     instagram: row.instagram,
+    photoUrl: row.photo_path ? supabase.storage.from("venue-photos").getPublicUrl(row.photo_path).data.publicUrl : null,
     hours: (row.venue_hours ?? []).map(
       (item): VenueHours => ({ weekday: item.weekday, opensAt: item.opens_at, closesAt: item.closes_at }),
     ),

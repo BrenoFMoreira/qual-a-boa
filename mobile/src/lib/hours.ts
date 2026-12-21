@@ -82,6 +82,11 @@ export function getOpeningStatus(hours: VenueHours[] | undefined, now: Date): Op
   };
 }
 
+/** Fechado agora = não dá para postar (o servidor confere a mesma regra). Sem horário informado, não bloqueia. */
+export function isClosedNow(hours: VenueHours[] | undefined, now: Date): boolean {
+  return getOpeningStatus(hours, now)?.state === "closed";
+}
+
 /** Tabela da semana (segunda a domingo) para mostrar na página do local. */
 export function getWeeklyHours(hours: VenueHours[]): { label: string; text: string }[] {
   return [1, 2, 3, 4, 5, 6, 0].map((weekday) => {

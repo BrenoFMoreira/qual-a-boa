@@ -45,7 +45,7 @@ export function VenueMap({ rankings, onSelectVenue, insets }: VenueMapProps) {
             onPress={() => onSelectVenue(item.venue.id)}
             accessibilityLabel={`${item.venue.name}: ${status.isActive ? `${status.label} posts` : "parado"}`}
           >
-            <VenueMarker category={item.venue.category} level={status.level} />
+            <VenueMarker venue={item.venue} level={status.level} />
           </Marker>
         );
       })}

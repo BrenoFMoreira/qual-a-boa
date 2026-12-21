@@ -31,7 +31,7 @@ export function VenueCard({ venue, activePostCount, averageVibe, onPress, compac
       accessibilityLabel={`Ver detalhes de ${venue.name}`}
       style={({ pressed }) => [styles.row, compact && styles.rowCompact, pressed && styles.pressed]}
     >
-      <VenueAvatar category={venue.category} level={level} />
+      <VenueAvatar venue={venue} level={level} />
       <View style={styles.info}>
         <Text style={type.name} numberOfLines={1}>
           {venue.name}
