@@ -1,34 +1,69 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text } from "react-native";
 
-import { colors } from "@/constants/theme";
+import { Icon, type IconName } from "@/components/Icon";
+import { colors, fonts, heat } from "@/constants/theme";
 
-type PrimaryButtonProps = { label: string; onPress: () => void; loading?: boolean; variant?: "solid" | "outline" };
+type Variant = "hot" | "paper" | "outline";
 
-export function PrimaryButton({ label, onPress, loading = false, variant = "solid" }: PrimaryButtonProps) {
-  const isSolid = variant === "solid";
+type PrimaryButtonProps = {
+  label: string;
+  onPress: () => void;
+  loading?: boolean;
+  disabled?: boolean;
+  /** hot = vermelho (ação principal), paper = papel, outline = só contorno. */
+  variant?: Variant;
+  icon?: IconName;
+  /** Botão grande com a fonte de pôster (ex.: "POSTAR"). */
+  big?: boolean;
+};
+
+const LOOK: Record<Variant, { bg: string; fg: string; border: string }> = {
+  hot: { bg: heat[3], fg: colors.background, border: heat[3] },
+  paper: { bg: colors.text, fg: colors.background, border: colors.text },
+  outline: { bg: "transparent", fg: colors.text, border: colors.lineStrong },
+};
+
+export function PrimaryButton({ label, onPress, loading = false, disabled = false, variant = "hot", icon, big = false }: PrimaryButtonProps) {
+  const look = LOOK[variant];
+  const isDisabled = loading || disabled;
   return (
     <Pressable
       onPress={onPress}
-      disabled={loading}
+      disabled={isDisabled}
       accessibilityRole="button"
-      accessibilityState={{ busy: loading, disabled: loading }}
-      style={({ pressed }) => [styles.button, isSolid ? styles.solid : styles.outline, (pressed || loading) && styles.pressed]}
+      accessibilityLabel={label}
+      accessibilityState={{ busy: loading, disabled: isDisabled }}
+      style={({ pressed }) => [
+        styles.button,
+        big && styles.big,
+        { backgroundColor: look.bg, borderColor: look.border },
+        (pressed || isDisabled) && styles.pressed,
+      ]}
     >
       {loading ? (
-        <ActivityIndicator color={isSolid ? colors.background : colors.accent} />
+        <ActivityIndicator color={look.fg} />
       ) : (
-        <Text style={[styles.text, isSolid ? styles.solidText : styles.outlineText]}>{label}</Text>
+        <>
+          {icon ? <Icon name={icon} size={17} color={look.fg} /> : null}
+          <Text style={[big ? styles.bigText : styles.text, { color: look.fg }]}>{label.toUpperCase()}</Text>
+        </>
       )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 48, alignItems: "center", justifyContent: "center", borderRadius: 999, paddingHorizontal: 24 },
-  solid: { backgroundColor: colors.accent },
-  outline: { borderWidth: 1, borderColor: colors.accent },
-  pressed: { opacity: 0.7 },
-  text: { fontSize: 16, fontWeight: "bold" },
-  solidText: { color: colors.background },
-  outlineText: { color: colors.accent },
+  button: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 18,
+    borderWidth: 1,
+  },
+  big: { minHeight: 56 },
+  pressed: { opacity: 0.6 },
+  text: { fontFamily: fonts.label, fontSize: 13, letterSpacing: 1 },
+  bigText: { fontFamily: fonts.display, fontSize: 24, letterSpacing: 0.5 },
 });

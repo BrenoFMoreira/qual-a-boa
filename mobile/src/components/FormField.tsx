@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 
-import { colors } from "@/constants/theme";
+import { colors, fonts, type } from "@/constants/theme";
 
 type FormFieldProps = TextInputProps & { label: string; error?: string | null };
 
@@ -8,7 +8,7 @@ type FormFieldProps = TextInputProps & { label: string; error?: string | null };
 export function FormField({ label, error, style, ...inputProps }: FormFieldProps) {
   return (
     <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.label}>{label.toUpperCase()}</Text>
       <TextInput
         placeholderTextColor={colors.muted}
         autoCapitalize="none"
@@ -23,18 +23,18 @@ export function FormField({ label, error, style, ...inputProps }: FormFieldProps
 }
 
 const styles = StyleSheet.create({
-  container: { marginBottom: 14 },
-  label: { marginBottom: 6, fontSize: 14, fontWeight: "600", color: colors.accent },
+  container: { marginBottom: 16 },
+  label: { ...type.label, marginBottom: 8 },
   input: {
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 14,
-    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.lineStrong,
     backgroundColor: colors.surface,
     color: colors.text,
+    fontFamily: fonts.body,
     fontSize: 16,
   },
   inputError: { borderColor: colors.danger },
-  error: { marginTop: 4, fontSize: 13, color: colors.danger },
+  error: { marginTop: 6, fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
 });

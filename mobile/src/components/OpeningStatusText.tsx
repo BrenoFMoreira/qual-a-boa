@@ -1,13 +1,13 @@
 import { StyleSheet, Text, type TextStyle } from "react-native";
 
-import { colors } from "@/constants/theme";
+import { colors, fonts, heat } from "@/constants/theme";
 import { getOpeningStatus, type OpeningStatus } from "@/lib/hours";
 import type { VenueHours } from "@/types/models";
 
-const STATE_STYLE: Record<OpeningStatus["state"], { icon: string; color: string }> = {
-  open: { icon: "🟢", color: colors.highlight },
-  "closing-soon": { icon: "⚠️", color: "#ff9f1c" },
-  closed: { icon: "🔴", color: colors.muted },
+const STATE_COLOR: Record<OpeningStatus["state"], string> = {
+  open: colors.soft,
+  "closing-soon": heat[2],
+  closed: colors.muted,
 };
 
 type OpeningStatusTextProps = {
@@ -18,19 +18,18 @@ type OpeningStatusTextProps = {
   color?: string;
 };
 
-/** "🟢 Aberto agora · fecha às 01:00", "⚠️ Fecha em 25 min…" ou "🔴 Fechado · abre…". */
+/** "Aberto agora · fecha às 01:00", "Fecha em 25 min (às 00:00)" ou "Fechado · abre…". */
 export function OpeningStatusText({ hours, now = new Date(), style, color }: OpeningStatusTextProps) {
   const status = getOpeningStatus(hours, now);
   if (!status) return null;
-  const look = STATE_STYLE[status.state];
   return (
-    <Text style={[styles.text, { color: color ?? look.color }, status.state === "closing-soon" && styles.bold, style]}>
-      {`${look.icon} ${status.message}`}
+    <Text style={[styles.text, { color: color ?? STATE_COLOR[status.state] }, status.state === "closing-soon" && styles.bold, style]}>
+      {status.message}
     </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: 13 },
-  bold: { fontWeight: "bold" },
+  text: { fontFamily: fonts.body, fontSize: 13 },
+  bold: { fontFamily: fonts.bold },
 });

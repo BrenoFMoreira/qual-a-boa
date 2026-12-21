@@ -12,10 +12,10 @@ function ranking(activePostCount: number, averageVibe: number | null): VenueRank
 
 describe("getMarkerStatus", () => {
   it("sem posts → parado (cinza)", () => {
-    expect(getMarkerStatus(ranking(0, null))).toEqual({ label: "💤", color: MARKER_COLORS.idle, isActive: false });
+    expect(getMarkerStatus(ranking(0, null))).toEqual({ label: "", color: MARKER_COLORS.idle, isActive: false, level: 0 });
   });
   it("bombando → vermelho com a contagem", () => {
-    expect(getMarkerStatus(ranking(4, 2.8))).toEqual({ label: "🔥 4", color: MARKER_COLORS[3], isActive: true });
+    expect(getMarkerStatus(ranking(4, 2.8))).toEqual({ label: "4", color: MARKER_COLORS[3], isActive: true, level: 3 });
   });
   it("de boa → amarelo", () => {
     expect(getMarkerStatus(ranking(1, 1)).color).toBe(MARKER_COLORS[1]);
@@ -36,3 +36,4 @@ describe("getRegionForVenues", () => {
     expect(getRegionForVenues([venue("a", -19.9, -43.9)]).latitudeDelta).toBe(0.01);
   });
 });
+

@@ -9,3 +9,6 @@ export const COMMENT_MAX_LENGTH = 140;
 
 /** Anti-spam: no máximo 2 posts por local a cada 2 horas (garantido no banco). */
 export const MAX_POSTS_PER_VENUE_WINDOW = 2;
+
+/** Check-in só vale a até 100 m do local (o servidor confere de verdade). */
+export const CHECKIN_RADIUS_M = 100;

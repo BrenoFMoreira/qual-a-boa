@@ -1,24 +1,25 @@
+import { heat } from "@/constants/theme";
 import { toVibeLevel } from "@/lib/posts";
 import type { VenueRanking } from "@/lib/ranking";
 import type { Venue } from "@/types/models";
 
-export type MarkerStatus = { label: string; color: string; isActive: boolean };
+export type MarkerStatus = { label: string; color: string; isActive: boolean; level: 0 | 1 | 2 | 3 };
 
 // Cores dos marcadores: cinza = parado; amarelo/laranja/vermelho = de boa/animado/bombando.
 export const MARKER_COLORS = {
-  idle: "#6b6385",
-  1: "#f5c542",
-  2: "#ff9f1c",
-  3: "#ff3b5c",
+  idle: "#3A3631",
+  1: heat[1],
+  2: heat[2],
+  3: heat[3],
 } as const;
 
 /** Como o marcador do local aparece no mapa. */
 export function getMarkerStatus(ranking: VenueRanking): MarkerStatus {
   if (ranking.activePostCount === 0 || ranking.averageVibe === null) {
-    return { label: "💤", color: MARKER_COLORS.idle, isActive: false };
+    return { label: "", color: MARKER_COLORS.idle, isActive: false, level: 0 };
   }
   const level = toVibeLevel(ranking.averageVibe);
-  return { label: `🔥 ${ranking.activePostCount}`, color: MARKER_COLORS[level], isActive: true };
+  return { label: String(ranking.activePostCount), color: MARKER_COLORS[level], isActive: true, level };
 }
 
 export type Region = { latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number };

@@ -1,4 +1,4 @@
-import { formatTime, getOpeningStatus, getWeeklyHours, parseTime } from "@/lib/hours";
+import { formatBhClock, formatBhNow, formatTime, getBhWeekday, getOpeningStatus, getWeeklyHours, parseTime } from "@/lib/hours";
 import type { VenueHours } from "@/types/models";
 
 // Data em horário de BH (UTC−3). 2026-12-18 é sexta; 19 sábado; 20 domingo.
@@ -77,4 +77,13 @@ describe("getWeeklyHours", () => {
     expect(week[0].text).toBe("Fechado");
     expect(week[3].text).toBe("23:00 – 05:00");
   });
+});
+
+describe("relógio de BH", () => {
+  it("dia da semana em BH, não em UTC", () => {
+    // sábado 23h40 em BH = domingo 02h40 em UTC
+    expect(getBhWeekday(bh("2026-12-19T23:40:00"))).toBe(6);
+  });
+  it("hora em BH", () => expect(formatBhClock(bh("2026-12-19T23:40:00"))).toBe("23:40"));
+  it("dia e hora para o topo do mapa", () => expect(formatBhNow(bh("2026-12-19T23:40:00"))).toBe("Sábado · 23:40"));
 });

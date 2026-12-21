@@ -1,11 +1,16 @@
-import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { HeatBar } from "@/components/HeatBar";
+import { Icon } from "@/components/Icon";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { VIBE_LABELS } from "@/constants/labels";
-import { COMMENT_MAX_LENGTH, POST_DURATION_HOURS } from "@/constants/rules";
-import { colors } from "@/constants/theme";
+import { CHECKIN_RADIUS_M, COMMENT_MAX_LENGTH, POST_DURATION_MS } from "@/constants/rules";
+import { colors, fonts, heat, type } from "@/constants/theme";
+import { formatBhClock } from "@/lib/hours";
 import { getCurrentCoordinates, type LocationResult } from "@/services/location";
 import { createPost } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
@@ -21,6 +26,7 @@ const PREFETCH_MAX_AGE_MS = 2 * 60_000;
 export default function CreatePostScreen() {
   const { venueId } = useLocalSearchParams<{ venueId: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [venueName, setVenueName] = useState<string | null>(null);
   const [vibe, setVibe] = useState<VibeLevel | null>(null);
   const [comment, setComment] = useState("");
@@ -75,16 +81,28 @@ export default function CreatePostScreen() {
       setIsSubmitting(false);
       setStep("idle");
     }
-    router.back(); // a tela do local recarrega sozinha ao voltar
+    close(); // a tela de onde veio (local ou mapa) recarrega sozinha ao voltar
   }
+
+  function close() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
+
+  const expiresAt = formatBhClock(new Date(Date.now() + POST_DURATION_MS));
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Stack.Screen options={{ title: "Tá rolando?" }} />
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <Text style={styles.venue}>{venueName ?? " "}</Text>
-        <Text style={styles.question}>Como está agora?</Text>
+      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + 6 }]} keyboardShouldPersistTaps="handled">
+        <View style={styles.topRow}>
+          <Text style={type.label}>POSTAR EM</Text>
+          <Pressable onPress={close} accessibilityRole="button" accessibilityLabel="Fechar" hitSlop={12} style={styles.close}>
+            <Icon name="close" size={22} />
+          </Pressable>
+        </View>
+        <Text style={styles.venue}>{venueName ? venueName.toUpperCase() : " "}</Text>
 
+        <Text style={[type.label, styles.question]}>COMO TÁ AÍ?</Text>
         <View style={styles.vibes} accessibilityRole="radiogroup">
           {VIBES.map((level) => {
             const isSelected = vibe === level;
@@ -98,27 +116,29 @@ export default function CreatePostScreen() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: isSelected }}
                 accessibilityLabel={VIBE_LABELS[level]}
-                style={[styles.vibe, isSelected && styles.vibeSelected]}
+                style={[styles.vibe, isSelected && { backgroundColor: heat[level], borderColor: heat[level] }]}
               >
-                <Text style={styles.vibeEmoji}>{"🔥".repeat(level)}</Text>
-                <Text style={[styles.vibeLabel, isSelected && styles.vibeLabelSelected]}>{VIBE_LABELS[level]}</Text>
+                <HeatBar level={level} width={12} height={5} />
+                <Text style={[styles.vibeLabel, isSelected && styles.vibeLabelSelected]}>
+                  {VIBE_LABELS[level].toUpperCase()}
+                </Text>
               </Pressable>
             );
           })}
         </View>
 
-        <Text style={styles.label}>Comentário (opcional)</Text>
+        <Text style={[type.label, styles.question]}>CONTA MAIS (OPCIONAL)</Text>
         <TextInput
           value={comment}
           onChangeText={setComment}
           maxLength={COMMENT_MAX_LENGTH}
           multiline
-          placeholder="Ex.: pista lotada, fila andando rápido…"
+          placeholder="Pista cheia, fila andando, chope gelado…"
           placeholderTextColor={colors.muted}
           accessibilityLabel="Comentário"
           style={styles.input}
         />
-        <Text style={styles.counter}>{`${comment.length}/${COMMENT_MAX_LENGTH}`}</Text>
+        <Text style={styles.counter}>{`${comment.length} / ${COMMENT_MAX_LENGTH}`}</Text>
 
         {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
@@ -127,53 +147,58 @@ export default function CreatePostScreen() {
             Abrir os Ajustes para liberar a localização
           </Text>
         ) : null}
-
-        <PrimaryButton label="Postar" onPress={handleSubmit} loading={isSubmitting} />
-        <Text style={styles.hint}>
-          {step === "locating"
-            ? "Conferindo se você está no local…"
-            : step === "posting"
-              ? "Postando…"
-              : `Você precisa estar a até 100 m do local. Seu post some sozinho em ${POST_DURATION_HOURS} horas.`}
-        </Text>
       </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <View style={styles.footerNote}>
+          <Icon name="clock" size={15} color={colors.soft} />
+          <Text style={styles.footerText}>
+            {step === "locating"
+              ? "Conferindo se você está no local…"
+              : step === "posting"
+                ? "Postando…"
+                : `Seu post some às ${expiresAt} · precisa estar a até ${CHECKIN_RADIUS_M} m`}
+          </Text>
+        </View>
+        <PrimaryButton label="Postar" big onPress={handleSubmit} loading={isSubmitting} />
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20 },
-  venue: { fontSize: 24, fontWeight: "bold", color: colors.text },
-  question: { marginTop: 4, marginBottom: 16, fontSize: 16, color: colors.accent },
-  vibes: { flexDirection: "row", gap: 10 },
+  content: { paddingHorizontal: 20, paddingBottom: 24 },
+  topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  close: { width: 44, height: 44, alignItems: "flex-end", justifyContent: "center" },
+  venue: { fontFamily: fonts.display, fontSize: 44, lineHeight: 48, color: colors.text },
+  question: { marginTop: 24, marginBottom: 10 },
+  vibes: { flexDirection: "row", gap: 8 },
   vibe: {
     flex: 1,
     alignItems: "center",
+    gap: 10,
     paddingVertical: 16,
-    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.lineStrong,
   },
-  vibeSelected: { borderColor: colors.accent, borderWidth: 2 },
-  vibeEmoji: { fontSize: 20 },
-  vibeLabel: { marginTop: 6, fontSize: 14, color: colors.muted },
-  vibeLabelSelected: { color: colors.text, fontWeight: "bold" },
-  label: { marginTop: 24, marginBottom: 6, fontSize: 14, fontWeight: "600", color: colors.accent },
+  vibeLabel: { fontFamily: fonts.label, fontSize: 12, letterSpacing: 1, color: colors.text },
+  vibeLabelSelected: { color: colors.background },
   input: {
-    minHeight: 90,
-    padding: 14,
-    borderRadius: 12,
+    minHeight: 96,
+    padding: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.lineStrong,
     backgroundColor: colors.surface,
     color: colors.text,
+    fontFamily: fonts.body,
     fontSize: 16,
     textAlignVertical: "top",
   },
-  counter: { marginTop: 4, marginBottom: 16, fontSize: 12, color: colors.muted, textAlign: "right" },
-  error: { marginBottom: 14, fontSize: 14, color: colors.danger, textAlign: "center" },
-  settingsLink: { marginBottom: 14, fontSize: 14, color: colors.accent, textAlign: "center", textDecorationLine: "underline" },
-  hint: { marginTop: 12, fontSize: 13, color: colors.muted, textAlign: "center" },
+  counter: { marginTop: 6, fontFamily: fonts.body, fontSize: 12, color: colors.muted, textAlign: "right" },
+  error: { marginTop: 14, fontFamily: fonts.medium, fontSize: 14, color: colors.danger, textAlign: "center" },
+  settingsLink: { marginTop: 10, fontFamily: fonts.bold, fontSize: 14, color: colors.text, textAlign: "center", textDecorationLine: "underline" },
+  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: colors.line, gap: 10 },
+  footerNote: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  footerText: { fontFamily: fonts.body, fontSize: 13, color: colors.soft },
 });

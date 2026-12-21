@@ -1,19 +1,22 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EmptyState } from "@/components/EmptyState";
+import { HeatBar } from "@/components/HeatBar";
+import { Icon } from "@/components/Icon";
 import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { PostItem } from "@/components/PostItem";
-import { VibeIndicator } from "@/components/VibeIndicator";
-import { CATEGORY_LABELS } from "@/constants/labels";
+import { CATEGORY_LABELS, VIBE_LABELS } from "@/constants/labels";
 import { POST_DURATION_HOURS } from "@/constants/rules";
-import { colors } from "@/constants/theme";
+import { colors, fonts, heat, type } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
 import { DIRECTIONS_APP_LABELS, type DirectionsApp, getDirectionsUrl } from "@/lib/directions";
-import { getWeeklyHours } from "@/lib/hours";
-import { averageVibe, getActivePosts } from "@/lib/posts";
+import { getBhWeekday, getOpeningStatus, getWeeklyHours } from "@/lib/hours";
+import { averageVibe, getActivePosts, toVibeLevel } from "@/lib/posts";
 import { fetchActivePosts } from "@/services/posts";
 import { fetchVenueById } from "@/services/venues";
 import type { Post, Venue } from "@/types/models";
@@ -29,6 +32,7 @@ type ScreenState =
 export default function VenueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [state, setState] = useState<ScreenState>({ status: "loading" });
 
   // Recarrega ao abrir e ao voltar da tela de postar.
@@ -69,35 +73,19 @@ export default function VenueScreen() {
   if (state.status === "loading") {
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "Carregando..." }} />
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.text} />
       </View>
     );
   }
 
-  if (state.status === "error") {
+  if (state.status === "error" || state.status === "not-found") {
+    const isError = state.status === "error";
     return (
       <View style={styles.center}>
-        <Stack.Screen options={{ title: "Erro" }} />
         <EmptyState
-          emoji="📡"
-          title="Não deu para carregar"
-          message="Confira sua internet e tente de novo."
-          actionLabel="Voltar"
-          onAction={goBack}
-        />
-      </View>
-    );
-  }
-
-  if (state.status === "not-found") {
-    return (
-      <View style={styles.center}>
-        <Stack.Screen options={{ title: "Local não encontrado" }} />
-        <EmptyState
-          emoji="🤷"
-          title="Local não encontrado"
-          message="Esse local não existe ou saiu do ar."
+          icon={isError ? "offline" : "pin"}
+          title={isError ? "Não deu para carregar" : "Local não encontrado"}
+          message={isError ? "Confira sua internet e tente de novo." : "Esse local não existe ou saiu do ar."}
           actionLabel="Voltar"
           onAction={goBack}
         />
@@ -106,122 +94,161 @@ export default function VenueScreen() {
   }
 
   const { venue, activePosts, loadedAt } = state;
+  const vibe = averageVibe(activePosts);
+  const level = vibe === null ? 0 : toVibeLevel(vibe);
+  const tint = level === 0 ? colors.lineStrong : heat[level];
+  const opening = getOpeningStatus(venue.hours, loadedAt);
+  const today = getBhWeekday(loadedAt);
+  const weekdays = [1, 2, 3, 4, 5, 6, 0];
 
   return (
-    <>
-      <Stack.Screen options={{ title: venue.name }} />
-      <FlatList
-        data={activePosts}
-        keyExtractor={(post) => post.id}
-        renderItem={({ item }) => <PostItem post={item} now={loadedAt} />}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-        ListHeaderComponent={
-          <View style={styles.header}>
-            <Text style={styles.name}>{venue.name}</Text>
-            <Text style={styles.meta}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`}</Text>
-            <Text style={styles.address}>{`📍 ${venue.address}`}</Text>
+    <View style={styles.flex}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}>
+        {/* Topo tingido pela cor do calor do local (como o Spotify faz com a capa do álbum). */}
+        <LinearGradient
+          colors={[`${tint}99`, `${tint}33`, `${tint}00`]}
+          style={[styles.hero, { paddingTop: insets.top + 4 }]}
+        >
+          <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={10} style={styles.back}>
+            <Icon name="back" size={24} />
+          </Pressable>
+          <Text style={styles.kicker}>{`${CATEGORY_LABELS[venue.category]} · ${venue.neighborhood}`.toUpperCase()}</Text>
+          <Text style={styles.name}>{venue.name.toUpperCase()}</Text>
+          <Text style={styles.address}>{venue.address}</Text>
+          {opening && opening.state !== "closing-soon" ? (
             <OpeningStatusText hours={venue.hours} now={loadedAt} style={styles.opening} />
-            <View style={styles.linksRow}>
-              <Pressable
-                onPress={() => openDirections(venue)}
-                accessibilityRole="button"
-                accessibilityLabel={`Como chegar em ${venue.name}`}
-                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              >
-                <Text style={styles.chipText}>🧭 Como chegar</Text>
-              </Pressable>
+          ) : null}
+        </LinearGradient>
+
+        {opening?.state === "closing-soon" ? (
+          <View style={styles.closing} accessibilityRole="alert">
+            <Icon name="clock" size={22} color={colors.background} />
+            <View style={styles.flexShrink}>
+              <Text style={styles.closingTitle}>{opening.message.toUpperCase()}</Text>
+              <Text style={styles.closingText}>Ainda dá tempo, mas corre.</Text>
+            </View>
+          </View>
+        ) : null}
+
+        <View style={styles.section}>
+          <View style={styles.vibeRow}>
+            <View style={styles.flexShrink}>
+              <Text style={[styles.vibeLabel, { color: level === 0 ? colors.muted : heat[level] }]}>
+                {level === 0 ? "PARADO" : VIBE_LABELS[level].toUpperCase()}
+              </Text>
+              <Text style={styles.vibeMeta}>{formatActivity(activePosts.length)}</Text>
+            </View>
+            <HeatBar level={level} width={30} height={10} />
+          </View>
+
+          <View style={styles.actions}>
+            <View style={styles.action}>
+              <PrimaryButton label="Como chegar" icon="directions" variant="paper" onPress={() => openDirections(venue)} />
             </View>
             {venue.instagram ? (
-              <Pressable
-                onPress={() => Linking.openURL(`https://www.instagram.com/${venue.instagram}/`)}
-                accessibilityRole="link"
-                accessibilityLabel={`Abrir o Instagram de ${venue.name}`}
-                style={({ pressed }) => [styles.instagram, pressed && styles.pressed]}
-              >
-                <Text style={styles.instagramText}>{`📸 @${venue.instagram} · ver no Instagram`}</Text>
-              </Pressable>
-            ) : null}
-            {venue.hours && venue.hours.length > 0 ? (
-              <View style={styles.hoursCard}>
-                <Text style={styles.hoursTitle}>🕒 Horário de funcionamento</Text>
-                {getWeeklyHours(venue.hours).map((day) => (
-                  <View key={day.label} style={styles.hoursRow}>
-                    <Text style={styles.hoursDay}>{day.label}</Text>
-                    <Text style={[styles.hoursText, day.text === "Fechado" && styles.hoursClosed]}>{day.text}</Text>
-                  </View>
-                ))}
+              <View style={styles.action}>
+                <PrimaryButton
+                  label="Instagram"
+                  icon="camera"
+                  variant="outline"
+                  onPress={() => Linking.openURL(`https://www.instagram.com/${venue.instagram}/`)}
+                />
               </View>
             ) : null}
-            <View style={styles.statsRow}>
-              <Text style={styles.activity}>{formatActivity(activePosts.length)}</Text>
-              <VibeIndicator vibe={averageVibe(activePosts)} />
-            </View>
-            <View style={styles.postButton}>
-              <PrimaryButton
-                label="🔥 Tá rolando? Conta aí"
-                onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
-              />
-            </View>
-            <Text style={styles.sectionTitle}>O que estão dizendo</Text>
           </View>
-        }
-        ListEmptyComponent={
-          <EmptyState
-            emoji="😴"
-            title="Nada rolando agora"
-            message={`Ninguém postou aqui nas últimas ${POST_DURATION_HOURS} horas.`}
-          />
-        }
-        contentContainerStyle={styles.content}
-      />
-    </>
+
+          {venue.hours && venue.hours.length > 0 ? (
+            <>
+              <Text style={[type.label, styles.sectionLabel]}>HORÁRIO</Text>
+              {getWeeklyHours(venue.hours).map((day, index) => {
+                const isToday = weekdays[index] === today;
+                return (
+                  <View key={day.label} style={styles.hoursRow}>
+                    <Text style={[styles.hoursDay, isToday && styles.today]}>{isToday ? `${day.label} · hoje` : day.label}</Text>
+                    <Text style={[styles.hoursText, day.text === "Fechado" && styles.hoursClosed, isToday && styles.today]}>
+                      {day.text}
+                    </Text>
+                  </View>
+                );
+              })}
+            </>
+          ) : null}
+
+          <Text style={[type.label, styles.sectionLabel]}>O QUE ESTÃO DIZENDO</Text>
+          {activePosts.length === 0 ? (
+            <Text style={styles.empty}>{`Ninguém postou aqui nas últimas ${POST_DURATION_HOURS} horas.`}</Text>
+          ) : (
+            activePosts.map((post) => <PostItem key={post.id} post={post} now={loadedAt} />)
+          )}
+        </View>
+      </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
+        <PrimaryButton
+          label="Tá rolando? Posta aí"
+          big
+          onPress={() => router.push({ pathname: "/postar/[venueId]", params: { venueId: venue.id } })}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  content: { padding: 16 },
-  header: { marginBottom: 16 },
-  name: { fontSize: 26, fontWeight: "bold", color: colors.text },
-  meta: { marginTop: 4, fontSize: 14, color: colors.accent },
-  address: { marginTop: 4, fontSize: 14, color: colors.muted },
-  opening: { marginTop: 10, fontSize: 15 },
-  linksRow: { marginTop: 12, flexDirection: "row", gap: 8 },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    backgroundColor: colors.accent,
-  },
-  chipText: { fontSize: 14, fontWeight: "bold", color: colors.background },
-  instagram: {
-    marginTop: 12,
-    alignSelf: "flex-start",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.accent,
-  },
-  instagramText: { fontSize: 14, color: colors.accent, fontWeight: "bold" },
-  pressed: { opacity: 0.7 },
-  hoursCard: { marginTop: 16, padding: 14, borderRadius: 12, backgroundColor: colors.surface },
-  hoursTitle: { marginBottom: 8, fontSize: 15, fontWeight: "bold", color: colors.text },
-  hoursRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
-  hoursDay: { fontSize: 14, color: colors.muted },
-  hoursText: { fontSize: 14, color: colors.text },
-  hoursClosed: { color: colors.muted },
-  statsRow: {
-    marginTop: 16,
+  flex: { flex: 1, backgroundColor: colors.background },
+  flexShrink: { flexShrink: 1 },
+  center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.background },
+  hero: { paddingHorizontal: 20, paddingBottom: 20 },
+  back: { width: 44, height: 44, marginLeft: -10, justifyContent: "center", alignItems: "center" },
+  kicker: { marginTop: 4, fontFamily: fonts.label, fontSize: 12, letterSpacing: 1.5, color: colors.text },
+  name: { marginTop: 4, fontFamily: fonts.display, fontSize: 50, lineHeight: 54, color: colors.text },
+  address: { marginTop: 6, fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  opening: { marginTop: 8, fontSize: 14, color: colors.text },
+  closing: {
+    marginHorizontal: 20,
     padding: 14,
-    borderRadius: 12,
-    backgroundColor: colors.surface,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: heat[2],
+  },
+  closingTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 26, color: colors.background },
+  closingText: { fontFamily: fonts.bold, fontSize: 13, color: colors.background },
+  section: { paddingHorizontal: 20 },
+  vibeRow: {
+    paddingVertical: 14,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
   },
-  activity: { fontSize: 14, color: colors.highlight },
-  postButton: { marginTop: 16 },
-  sectionTitle: { marginTop: 24, fontSize: 18, fontWeight: "bold", color: colors.text },
-  separator: { height: 10 },
+  vibeLabel: { fontFamily: fonts.display, fontSize: 24, lineHeight: 28 },
+  vibeMeta: { marginTop: 2, fontFamily: fonts.body, fontSize: 13, color: colors.muted },
+  actions: { marginTop: 14, flexDirection: "row", gap: 8 },
+  action: { flex: 1 },
+  sectionLabel: { marginTop: 24, marginBottom: 6 },
+  hoursRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 7,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  hoursDay: { fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  hoursText: { fontFamily: fonts.body, fontSize: 14, color: colors.text },
+  hoursClosed: { color: colors.muted },
+  today: { fontFamily: fonts.label, color: colors.text },
+  empty: { paddingVertical: 14, fontFamily: fonts.body, fontSize: 14, color: colors.muted },
+  footer: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    backgroundColor: colors.background,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
 });

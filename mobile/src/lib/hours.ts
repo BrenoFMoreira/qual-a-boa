@@ -92,3 +92,21 @@ export function getWeeklyHours(hours: VenueHours[]): { label: string; text: stri
     };
   });
 }
+
+/** Dia da semana agora em BH (0 = domingo ... 6 = sábado). */
+export function getBhWeekday(now: Date): number {
+  return new Date(now.getTime() + BH_OFFSET_MINUTES * 60_000).getUTCDay();
+}
+
+const WEEKDAY_LONG = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
+/** "23:40": a hora de um momento, no relógio de BH. */
+export function formatBhClock(date: Date): string {
+  const bh = new Date(date.getTime() + BH_OFFSET_MINUTES * 60_000);
+  return formatTime(bh.getUTCHours() * 60 + bh.getUTCMinutes());
+}
+
+/** "Sábado · 23:40": dia e hora agora em BH, para o topo do mapa. */
+export function formatBhNow(now: Date): string {
+  return `${WEEKDAY_LONG[getBhWeekday(now)]} · ${formatBhClock(now)}`;
+}

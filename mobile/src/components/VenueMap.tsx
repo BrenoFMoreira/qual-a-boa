@@ -3,26 +3,31 @@ import MapView, { Callout, Marker } from "react-native-maps";
 
 import { OpeningStatusText } from "@/components/OpeningStatusText";
 import { CATEGORY_LABELS } from "@/constants/labels";
-import { colors } from "@/constants/theme";
 import { formatActivity } from "@/lib/format";
+
+import { colors, fonts } from "@/constants/theme";
 import { getMarkerStatus, getRegionForVenues } from "@/lib/map";
 import type { VenueRanking } from "@/lib/ranking";
 
 type VenueMapProps = {
   rankings: VenueRanking[];
   onOpenVenue: (venueId: string) => void;
+  /** Espaço que a gaveta e o topo ocupam, para o mapa não esconder locais embaixo deles. */
+  insets?: { top: number; bottom: number };
 };
 
-// Mapa nativo (Apple Maps no iPhone, sem custo e sem chave).
-// A posição do usuário NÃO é mostrada: a regra do app é ler a localização
-// só na hora de postar. A versão web fica em VenueMap.web.tsx.
-export function VenueMap({ rankings, onOpenVenue }: VenueMapProps) {
+// Mapa nativo (Apple Maps no iPhone, sem custo e sem chave), com a aparência
+// de sempre do Apple Maps no modo escuro. A posição do usuário NÃO é mostrada:
+// a regra do app é ler a localização só na hora de postar.
+// A versão web fica em VenueMap.web.tsx.
+export function VenueMap({ rankings, onOpenVenue, insets }: VenueMapProps) {
   return (
     <MapView
       style={StyleSheet.absoluteFill}
       initialRegion={getRegionForVenues(rankings.map((item) => item.venue))}
       userInterfaceStyle="dark"
       showsPointsOfInterests={false}
+      mapPadding={{ top: insets?.top ?? 0, bottom: insets?.bottom ?? 0, left: 0, right: 0 }}
     >
       {rankings.map((item) => {
         const status = getMarkerStatus(item);
@@ -32,19 +37,22 @@ export function VenueMap({ rankings, onOpenVenue }: VenueMapProps) {
             coordinate={{ latitude: item.venue.latitude, longitude: item.venue.longitude }}
             tracksViewChanges={false}
             zIndex={status.isActive ? item.activePostCount + 1 : 0}
+            accessibilityLabel={`${item.venue.name}: ${status.isActive ? `${status.label} posts` : "parado"}`}
           >
-            <View style={[styles.bubble, { backgroundColor: status.color }]}>
-              <Text style={styles.bubbleText}>{status.label}</Text>
-            </View>
+            {status.isActive ? (
+              <View style={[styles.bubble, { backgroundColor: status.color }]}>
+                <Text style={styles.bubbleText}>{status.label}</Text>
+              </View>
+            ) : (
+              <View style={styles.idleDot} />
+            )}
             <Callout onPress={() => onOpenVenue(item.venue.id)}>
               <View style={styles.callout}>
-                <Text style={styles.calloutTitle}>{item.venue.name}</Text>
-                <Text style={styles.calloutMeta}>
-                  {`${CATEGORY_LABELS[item.venue.category]} · ${item.venue.neighborhood}`}
-                </Text>
-                <Text style={styles.calloutActivity}>{formatActivity(item.activePostCount)}</Text>
-                <OpeningStatusText hours={item.venue.hours} color="#1a1033" style={styles.calloutOpening} />
-                <Text style={styles.calloutLink}>Toque para ver o local →</Text>
+                <Text style={styles.calloutTitle}>{item.venue.name.toUpperCase()}</Text>
+                <Text style={styles.calloutMeta}>{`${CATEGORY_LABELS[item.venue.category]} · ${item.venue.neighborhood}`}</Text>
+                <Text style={styles.calloutMeta}>{formatActivity(item.activePostCount)}</Text>
+                <OpeningStatusText hours={item.venue.hours} color={colors.background} style={styles.calloutMeta} />
+                <Text style={styles.calloutLink}>VER O LOCAL</Text>
               </View>
             </Callout>
           </Marker>
@@ -56,17 +64,17 @@ export function VenueMap({ rankings, onOpenVenue }: VenueMapProps) {
 
 const styles = StyleSheet.create({
   bubble: {
+    minWidth: 30,
+    alignItems: "center",
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
+    paddingVertical: 3,
     borderWidth: 2,
     borderColor: colors.background,
   },
-  bubbleText: { fontSize: 13, fontWeight: "bold", color: "#ffffff" },
-  callout: { width: 200, padding: 4 },
-  calloutTitle: { fontSize: 15, fontWeight: "bold", color: "#1a1033" },
-  calloutMeta: { marginTop: 2, fontSize: 12, color: "#555555" },
-  calloutActivity: { marginTop: 4, fontSize: 12, color: "#1a1033" },
-  calloutOpening: { marginTop: 4, fontSize: 12 },
-  calloutLink: { marginTop: 6, fontSize: 12, fontWeight: "bold", color: "#6b4fd8" },
+  bubbleText: { fontFamily: fonts.display, fontSize: 16, color: colors.background },
+  callout: { width: 210, padding: 4, gap: 2 },
+  calloutTitle: { fontFamily: fonts.display, fontSize: 18, color: colors.background },
+  calloutMeta: { fontFamily: fonts.body, fontSize: 12, color: "#4A4640" },
+  calloutLink: { marginTop: 6, fontFamily: fonts.label, fontSize: 12, letterSpacing: 1, color: "#D9202C" },
+  idleDot: { width: 14, height: 14, backgroundColor: "#5E5952", borderWidth: 3, borderColor: colors.background },
 });
