@@ -9,7 +9,7 @@
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
 - **Fase:** ✅ Etapa 11 concluída (2026-12-20): **todas as etapas do plano estão prontas.** Próximos passos possíveis: títulos secretos (aguarda a lista do usuário), ajustes de conquistas/números que o usuário vai definir, e a lista 📌 "antes de publicar" (desligar `is_tester`, tirar o Instagram de teste).
-- **Visual minimalista (2ª versão, 2026-12-20), aguardando o teste no iPhone.** O usuário **rejeitou** a versão "pôster + mapa vivo" (amarelo/laranja/vermelho "parecia McDonald's", números quadrados no mapa, mapa espremido entre faixas, letras cortadas em cima). Não voltar a ela.
+- **Visual minimalista (2ª versão, 2026-12-20): mapa aprovado pelo usuário no iPhone.** A tela de perfil (ele mandou o print da página do local) está "ok por enquanto", mas ele quer melhorar depois. O usuário **rejeitou** a versão "pôster + mapa vivo" (amarelo/laranja/vermelho "parecia McDonald's", números quadrados no mapa, mapa espremido entre faixas, letras cortadas em cima). Não voltar a ela.
   - Regra: nada de cor forte. Preto neutro, branco e cinza; a única cor é um verde suave (#9FDCC2) = "está rolando agora". Fonte do próprio celular, sem caixa alta, cantos redondos. Tudo em `mobile/src/constants/theme.ts`.
   - O corte das letras vinha da fonte Anton com altura de linha pequena; Anton e Archivo foram removidas.
   - Mapa em tela cheia (`mutedStandard` do Apple Maps, menos cor), com marca e filtros flutuando. Marcador = bolinha com o ícone da categoria e anel (`VenueMarker`/`VenueAvatar`); parado = ponto cinza. Sem números. Tocar num local mostra ele na gaveta (saiu o balão branco). O filtro vale para o mapa e para a lista.
@@ -17,9 +17,10 @@
   - Abas: **Mapa · + · Perfil**. O "+" abre `app/postar/index.tsx` ("Onde você está?") e depois `postar/[venueId]`. O servidor continua conferindo os 100 m.
   - Ícone e splash refeitos (anel verde + barrinhas brancas).
   - Na web (só desenvolvimento) os marcadores aparecem num fundo liso, para testar o toque.
-  - Testes: `tsc` ✅, 134 ✅, export iOS ✅; telas conferidas no navegador. **Falta ver no iPhone o mapa nativo com os marcadores.**
+  - Testes: `tsc` ✅, 134 ✅, export iOS ✅; telas conferidas no navegador. Mapa nativo visto no iPhone pelo usuário ✅.
   - Se o `tsc` reclamar da rota `/postar`, rode `npx expo customize tsconfig.json` (o servidor de desenvolvimento às vezes gera os tipos de rota errados).
   - ⚠️ Os prints e o GIF do README (`docs/media/`) ainda são do visual antigo: refazer depois que o usuário aprovar no iPhone.
+  - **Pedido para quando entrarem os lugares reais (2026-12-20):** o estabelecimento cadastrado escolhe a própria foto, que substitui o ícone da categoria na bolinha (`VenueAvatar`: mapa, lista e página do local). Sem foto, continua o ícone. Vai precisar de: coluna da foto em `venues`, Storage no Supabase e conta de estabelecimento (hoje `venues` é só leitura; só o dono daquele local pode trocar a foto).
   - Ideia guardada para depois: fotos nos posts (exige Storage no Supabase).
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
