@@ -109,7 +109,7 @@ export default function ProfileScreen() {
           <Text style={styles.stampText}>{selectedTitle.name}</Text>
         </View>
       ) : (
-        <Text style={styles.noTitle}>Sem título escolhido</Text>
+        <Text style={styles.noTitle}>{profile.accountType === "venue" ? "Conta de estabelecimento" : "Sem título escolhido"}</Text>
       )}
 
       {profile.accountType === "venue" ? (
