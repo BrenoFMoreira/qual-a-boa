@@ -9,6 +9,7 @@
 
 - **Modo rápido desde 2026-12-20:** o Claude faz tudo (comandos, commits, push) e emenda as etapas. Ver `CLAUDE.md`.
 - **Fase:** ✅ Etapa 11 concluída (2026-12-20): **todas as etapas do plano estão prontas.** Próximos passos possíveis: títulos secretos (aguarda a lista do usuário), ajustes de conquistas/números que o usuário vai definir, e a lista 📌 "antes de publicar" (desligar `is_tester`, tirar o Instagram de teste).
+- **Em andamento (2026-12-20): repaginada visual.** O usuário achou o app com "cara de feito por IA". Pesquisa feita e direção escolhida: **pôster + mapa vivo** (refs: DICE, RA Guide, Snap Map). Proposta de telas (mapa, ranking, local, perfil + identidade) no painel de design do Claude: https://claude.ai/artifact/JDoTDmFpmem9QsdDAU6Fpa — **aguardando aprovação** antes de mexer no código. Identidade proposta: fundo #0C0B0A, texto #F3EEE3, apoio #8F897F, linhas #2A2724; calor #FFD23F / #FF9A1F / #FF2D3A (única cor); fontes Anton (títulos) + Archivo (texto); ícones de traço, sem emoji; listas com filetes, sem cartões.
 - **Supabase:** projeto `qual-a-boa` (ref `lgjgkktlmwkjhpwpckxd`, região São Paulo, plano gratuito, org "CRM de Compras Experimental"). Migrações em `supabase/migrations/`. Chaves em `mobile/.env` (fora do Git; modelo em `mobile/.env.example`). No outro PC, recriar o `.env` pelo painel do Supabase (Settings > API).
 - ⚠️ Plano gratuito pausa o projeto após ~7 dias sem uso: reativar no painel se o app parar de carregar.
 - **Pasta do projeto:** `Documentos\Qual a Boa`
